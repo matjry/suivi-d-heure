@@ -4,6 +4,12 @@ Application web installable sur Android pour suivre son temps de travail : heure
 
 L’interface est conçue pour un téléphone Samsung et utilise HTML, CSS et JavaScript, sans dépendance externe. Après sa première ouverture, l’application fonctionne hors ligne et conserve les données localement sur le téléphone.
 
+## Aperçu illustré
+
+[Voir les deux écrans de l’application (PDF)](docs/apercu-application.pdf) : saisie d’une journée, totaux, historique et réglages.
+
+Cet aperçu utilise des données fictives pour illustrer l’interface. Il ne s’agit pas d’une capture de l’application en cours d’exécution.
+
 ## Fonctionnalités
 
 - Saisie de la date, de l’heure d’arrivée et de l’heure de départ.
@@ -68,4 +74,5 @@ Ouvrir ensuite `http://127.0.0.1:8080` dans un navigateur.
 - `app.js` : interaction, historique et stockage local.
 - `manifest.webmanifest` et `sw.js` : installation et mode hors ligne.
 - `icons/` : icônes Android 192 × 192 et 512 × 512.
+- `docs/apercu-application.pdf` : aperçu illustré de deux écrans avec des données fictives.
 - `tests/` : tests automatisés des calculs et des ressources PWA.
