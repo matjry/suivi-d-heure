@@ -46,6 +46,7 @@
         <span><i class="legend-mark holiday"></i>Férié</span>
         <span><i class="legend-mark leave"></i>Congé</span>
         <span><i class="legend-mark half"></i>Demi-journée</span>
+        <span><i class="legend-mark hours"></i>Heures</span>
       </div>
       <div id="dayDetails" class="day-details">
         <div class="day-details-heading">
@@ -53,14 +54,48 @@
           <p id="selectedDayStatus"></p>
           <p id="selectedDaySchedule" class="selected-day-schedule"></p>
         </div>
-        <div class="leave-actions" aria-label="Gérer les congés">
-          <button type="button" data-leave="full">Congé entier</button>
-          <button type="button" data-leave="am">Demi-journée matin</button>
-          <button type="button" data-leave="pm">Demi-journée après-midi</button>
-          <button type="button" data-leave="remove" class="remove-leave">Retirer le congé</button>
-        </div>
+        <form id="leaveForm" class="leave-form" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="leaveType">Type de congé</label>
+              <select id="leaveType">
+                <option value="CA">CA</option>
+                <option value="CAS">CAS</option>
+                <option value="HS">HS</option>
+                <option value="RTT">RTT</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="leaveUnit">Durée</label>
+              <select id="leaveUnit">
+                <option value="full">Journée entière</option>
+                <option value="am">Demi-journée matin</option>
+                <option value="pm">Demi-journée après-midi</option>
+                <option value="hours">Heures de congé</option>
+              </select>
+            </div>
+            <div id="leaveHoursField" class="field full-width" hidden>
+              <label for="leaveHours">Nombre d’heures</label>
+              <input id="leaveHours" type="number" min="0.25" max="24" step="0.25" inputmode="decimal">
+            </div>
+          </div>
+          <p id="leaveError" class="form-error" role="alert" hidden></p>
+          <button class="button secondary-button leave-submit" type="submit">Ajouter ou remplacer le congé</button>
+        </form>
+        <div id="currentLeave" class="current-leave"></div>
       </div>
       <p class="agenda-note">Les horaires prévus ne sont comptés dans les totaux qu’après enregistrement de la journée.</p>
+    </section>
+
+    <section class="card balances-card" aria-labelledby="balancesTitle">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Compteurs</p>
+          <h2 id="balancesTitle">Congés <span id="balanceYear"></span></h2>
+        </div>
+      </div>
+      <div id="balancesGrid" class="balances-grid"></div>
+      <p id="balanceNote" class="agenda-note"></p>
     </section>
 
     <section aria-labelledby="overviewTitle">
@@ -76,7 +111,7 @@
         <article class="card summary-card">
           <h3 id="summaryWeekTitle">Semaine</h3>
           <p id="summaryWeekTotal" class="summary-value">0 h 00</p>
-          <p id="summaryWeekContract" class="summary-detail">Objectif : 35 h 00</p>
+          <p id="summaryWeekContract" class="summary-detail">Objectif : 39 h 00</p>
           <p id="summaryWeekOvertime" class="summary-extra">0 h 00 d’heures supplémentaires</p>
         </article>
         <article class="card summary-card">
@@ -172,7 +207,7 @@
           <div class="field">
             <label for="weeklyHours">Contrat par semaine (heures)</label>
             <input id="weeklyHours" type="number" min="0" max="168" step="0.25" inputmode="decimal" required>
-            <small>Exemple : 35 pour 35 h.</small>
+            <small>Exemple : 39 pour 39 h.</small>
           </div>
         </div>
         <div class="settings-schedule">
@@ -190,7 +225,7 @@
           </div>
           <div class="schedule-pattern">
             <p><strong>Semaine A</strong> : lun–ven 08:00–18:00, pause 12:00–14:00 ; sam 09:50–13:00 puis 13:45–18:00.</p>
-            <p><strong>Semaine B</strong> : lun–jeu 08:00–18:00 ; ven 08:00–17:25, pause 12:00–14:00 ; pas de samedi.</p>
+            <p><strong>Semaine B</strong> : mar–jeu 08:00–18:00 ; ven 08:00–17:25, pause 12:00–14:00 ; lundi et week-end au repos.</p>
           </div>
           <label class="checkbox-row" for="frenchHolidays">
             <input id="frenchHolidays" type="checkbox">
@@ -199,6 +234,28 @@
               <small>Les afficher en jaune et ne pas préremplir d’horaire ces jours-là.</small>
             </span>
           </label>
+        </div>
+        <div class="settings-schedule">
+          <div class="form-grid">
+            <div class="field full-width">
+              <label for="leaveDayHours">Valeur d’une journée de congé (heures)</label>
+              <input id="leaveDayHours" type="number" min="0.25" max="24" step="0.25" inputmode="decimal" required>
+              <small>Utilisée pour convertir les journées, demi-journées et heures dans les compteurs.</small>
+            </div>
+            <div class="field">
+              <label for="quotaCA">CA par an (jours)</label>
+              <input id="quotaCA" type="number" min="0" max="365" step="0.5" inputmode="decimal" required>
+            </div>
+            <div class="field">
+              <label for="quotaCAS">CAS par an (jours)</label>
+              <input id="quotaCAS" type="number" min="0" max="365" step="0.5" inputmode="decimal" required>
+            </div>
+            <div class="field">
+              <label for="quotaRTT">RTT par an (jours)</label>
+              <input id="quotaRTT" type="number" min="0" max="365" step="0.5" inputmode="decimal" required>
+            </div>
+          </div>
+          <p class="settings-help">HS : solde calculé à partir des heures supplémentaires hebdomadaires enregistrées, moins les HS posées.</p>
         </div>
         <p id="settingsError" class="form-error" role="alert" hidden></p>
         <button class="button secondary-button" type="submit">Enregistrer les réglages</button>

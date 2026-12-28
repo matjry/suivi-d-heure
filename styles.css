@@ -882,6 +882,146 @@ button.agenda-day {
   margin-top: 7px;
 }
 
+.field select {
+  width: 100%;
+  min-height: 50px;
+  padding: 10px 11px;
+  color: var(--text);
+  background: #fbfcfe;
+  border: 1px solid #cbd5e4;
+  border-radius: 11px;
+  font: inherit;
+}
+
+.field select:focus {
+  background: #fff;
+  border-color: var(--primary);
+  outline: 3px solid rgb(23 78 166 / 14%);
+}
+
+.balances-card {
+  padding: 18px;
+}
+
+#balanceYear {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.balances-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.balance-item {
+  min-width: 0;
+  padding: 13px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.balance-item h3,
+.balance-item p {
+  margin: 0;
+}
+
+.balance-item h3 {
+  color: var(--muted);
+  font-size: 0.76rem;
+  text-transform: uppercase;
+}
+
+.balance-value {
+  display: block;
+  margin-top: 7px;
+  color: var(--primary-dark);
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.balance-detail {
+  margin-top: 6px !important;
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.4;
+}
+
+.balance-item.negative .balance-value {
+  color: var(--danger);
+}
+
+.leave-form {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.leave-submit {
+  width: 100%;
+  margin-top: 13px;
+}
+
+.current-leave {
+  margin-top: 10px;
+}
+
+.current-leave:empty {
+  display: none;
+}
+
+.leave-current-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 11px;
+  color: #116149;
+  background: #e7f6ef;
+  border: 1px solid #8bc7ae;
+  border-radius: 10px;
+  font-size: 0.78rem;
+}
+
+.leave-current-item button {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 7px 10px;
+  color: var(--danger);
+  background: #fff;
+  border: 1px solid #e4b7b2;
+  border-radius: 8px;
+  font-size: 0.7rem;
+  font-weight: 750;
+}
+
+.agenda-day.leave-hours {
+  color: var(--primary);
+  background: #e8f1ff;
+  border-color: #9bb8df;
+}
+
+.legend-mark.hours {
+  background: #e8f1ff;
+  border-color: #9bb8df;
+}
+
+.settings-help {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+@media (min-width: 700px) {
+  .balances-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 390px) {
   .summary-grid {
     grid-template-columns: 1fr;

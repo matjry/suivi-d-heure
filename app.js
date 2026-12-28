@@ -4,6 +4,7 @@ import {
   createCsv,
   formatDuration,
   formatSignedDuration,
+  getAcquiredOvertime,
   getFrenchHoliday,
   getMonthGrid,
   getSchedule,
@@ -11,16 +12,21 @@ import {
   hoursToMinutes,
   isDateKey,
   localDateKey,
+  shiftTime,
   summarizeEntries,
   validateEntry
 } from './core.js';
 
 const STORAGE_KEY = 'suivi-heures:v1';
-const LEAVE_LABELS = {
-  full: 'Congé — journée entière',
-  am: 'Congé — demi-journée le matin',
-  pm: 'Congé — demi-journée l’après-midi'
+const LEAVE_TYPES = ['CA', 'CAS', 'HS', 'RTT'];
+const UNIT_LABELS = {
+  full: 'journée entière',
+  am: 'demi-journée le matin',
+  pm: 'demi-journée l’après-midi',
+  hours: 'heures de congé'
 };
+const DEFAULT_LEAVE_DAY_MINUTES = 480;
+const DEFAULT_QUOTAS = Object.freeze({ CA: 25, CAS: 2, RTT: 16 });
 const byId = (id) => document.getElementById(id);
 const elements = {
   entryForm: byId('entryForm'),
@@ -43,6 +49,16 @@ const elements = {
   selectedDateLabel: byId('selectedDateLabel'),
   selectedDayStatus: byId('selectedDayStatus'),
   selectedDaySchedule: byId('selectedDaySchedule'),
+  leaveForm: byId('leaveForm'),
+  leaveType: byId('leaveType'),
+  leaveUnit: byId('leaveUnit'),
+  leaveHoursField: byId('leaveHoursField'),
+  leaveHours: byId('leaveHours'),
+  leaveError: byId('leaveError'),
+  currentLeave: byId('currentLeave'),
+  balancesGrid: byId('balancesGrid'),
+  balanceYear: byId('balanceYear'),
+  balanceNote: byId('balanceNote'),
   summaryReference: byId('summaryReference'),
   summaryWeekTitle: byId('summaryWeekTitle'),
   summaryWeekTotal: byId('summaryWeekTotal'),
@@ -61,6 +77,10 @@ const elements = {
   scheduleEnabled: byId('scheduleEnabled'),
   referenceWeek: byId('referenceWeek'),
   frenchHolidays: byId('frenchHolidays'),
+  leaveDayHours: byId('leaveDayHours'),
+  quotaCA: byId('quotaCA'),
+  quotaCAS: byId('quotaCAS'),
+  quotaRTT: byId('quotaRTT'),
   settingsError: byId('settingsError'),
   installButton: byId('installButton'),
   networkStatus: byId('networkStatus'),
@@ -71,6 +91,7 @@ let data = loadData();
 let editingDate = null;
 let selectedDate = localDateKey();
 let agendaCursor = `${selectedDate.slice(0, 7)}-01`;
+let balanceYear = selectedDate.slice(0, 4);
 let installPrompt = null;
 let toastTimer = null;
 
@@ -81,7 +102,9 @@ function freshData() {
       ...DEFAULT_SETTINGS,
       scheduleEnabled: true,
       referenceWeek: getWeekStart(today),
-      frenchHolidays: true
+      frenchHolidays: true,
+      leaveDayMinutes: DEFAULT_LEAVE_DAY_MINUTES,
+      quotas: { ...DEFAULT_QUOTAS }
     },
     entries: {},
     leaves: {}
@@ -97,23 +120,61 @@ function loadData() {
     }
     const dailyMinutes = Number(parsed.settings?.dailyMinutes);
     const weeklyMinutes = Number(parsed.settings?.weeklyMinutes);
-    const leaves = parsed.leaves && typeof parsed.leaves === 'object' && !Array.isArray(parsed.leaves)
-      ? Object.fromEntries(Object.entries(parsed.leaves).filter(([date, value]) => isDateKey(date) && Object.hasOwn(LEAVE_LABELS, value)))
-      : {};
+    const storedLeaveDay = Number(parsed.settings?.leaveDayMinutes);
+    const leaveDayMinutes = Number.isFinite(storedLeaveDay) && storedLeaveDay > 0 && storedLeaveDay <= 1440
+      ? storedLeaveDay
+      : defaults.settings.leaveDayMinutes;
+    const quotas = Object.fromEntries(Object.keys(DEFAULT_QUOTAS).map((type) => [
+      type,
+      quotaValue(parsed.settings?.quotas?.[type], defaults.settings.quotas[type])
+    ]));
     return {
       settings: {
         dailyMinutes: Number.isFinite(dailyMinutes) && dailyMinutes >= 0 ? dailyMinutes : DEFAULT_SETTINGS.dailyMinutes,
         weeklyMinutes: Number.isFinite(weeklyMinutes) && weeklyMinutes >= 0 ? weeklyMinutes : DEFAULT_SETTINGS.weeklyMinutes,
         scheduleEnabled: typeof parsed.settings?.scheduleEnabled === 'boolean' ? parsed.settings.scheduleEnabled : defaults.settings.scheduleEnabled,
         referenceWeek: isDateKey(parsed.settings?.referenceWeek) ? parsed.settings.referenceWeek : defaults.settings.referenceWeek,
-        frenchHolidays: typeof parsed.settings?.frenchHolidays === 'boolean' ? parsed.settings.frenchHolidays : defaults.settings.frenchHolidays
+        frenchHolidays: typeof parsed.settings?.frenchHolidays === 'boolean' ? parsed.settings.frenchHolidays : defaults.settings.frenchHolidays,
+        leaveDayMinutes,
+        quotas
       },
       entries: parsed.entries && typeof parsed.entries === 'object' && !Array.isArray(parsed.entries) ? parsed.entries : {},
-      leaves
+      leaves: migrateLeaves(parsed.leaves, leaveDayMinutes)
     };
   } catch {
     return defaults;
   }
+}
+
+function quotaValue(value, fallback) {
+  const text = String(value ?? '').trim();
+  const parsed = Number(text.replace(',', '.'));
+  return text && Number.isFinite(parsed) && parsed >= 0 && parsed <= 365 ? parsed : fallback;
+}
+
+function migrateLeaves(value, leaveDayMinutes) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return {};
+  }
+  const leaves = {};
+  for (const [date, entry] of Object.entries(value)) {
+    if (!isDateKey(date)) {
+      continue;
+    }
+    if (typeof entry === 'string' && ['full', 'am', 'pm'].includes(entry)) {
+      leaves[date] = {
+        type: 'CA',
+        unit: entry,
+        minutes: entry === 'full' ? leaveDayMinutes : Math.round(leaveDayMinutes / 2)
+      };
+    } else if (entry && typeof entry === 'object' && LEAVE_TYPES.includes(entry.type) && Object.hasOwn(UNIT_LABELS, entry.unit)) {
+      const minutes = Number(entry.minutes);
+      if (Number.isFinite(minutes) && minutes > 0) {
+        leaves[date] = { type: entry.type, unit: entry.unit, minutes };
+      }
+    }
+  }
+  return leaves;
 }
 
 function saveData() {
@@ -187,6 +248,16 @@ function formatMonth(monthKey) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+function leaveDescription(entry) {
+  const unit = entry.unit === 'hours' ? formatDuration(entry.minutes) : UNIT_LABELS[entry.unit];
+  return `${entry.type} — ${unit}`;
+}
+
+function formatDays(minutes) {
+  const days = Math.round((minutes / data.settings.leaveDayMinutes) * 100) / 100;
+  return `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(days)} j`;
+}
+
 function validEntries() {
   return Object.values(data.entries).filter((entry) => isDateKey(entry.date) && validateEntry(entry).length === 0);
 }
@@ -195,13 +266,15 @@ function getDayInfo(date) {
   const actual = data.entries[date] && validateEntry(data.entries[date]).length === 0 ? data.entries[date] : null;
   const schedule = getSchedule(date, data.settings);
   const holiday = data.settings.frenchHolidays ? getFrenchHoliday(date) : null;
-  const leave = data.leaves[date] || null;
+  const leaveEntry = data.leaves[date] || null;
+  const leave = leaveEntry?.unit || null;
   return {
     date,
     actual,
     schedule,
     holiday,
     leave,
+    leaveEntry,
     work: Boolean(actual || schedule?.entry)
   };
 }
@@ -213,6 +286,18 @@ function scheduleText(schedule) {
   const periods = schedule.periods.map(([start, end]) => `${start}–${end}`).join(' puis ');
   const pause = schedule.pause ? ` • Pause ${schedule.pause[0]}–${schedule.pause[1]}` : '';
   return `Semaine ${schedule.week}${periods ? ` — ${periods}${pause}` : ' — repos'}`;
+}
+
+function proposedScheduleText(info) {
+  if (info.holiday || info.leave === 'full') {
+    return 'Aucun horaire prérempli.';
+  }
+  const base = scheduleText(info.schedule) || (info.actual ? `Horaire saisi : ${info.actual.start}–${info.actual.end}` : 'Aucun horaire alterné configuré.');
+  if (!info.leaveEntry) {
+    return base;
+  }
+  const planned = plannedEntry(info.date);
+  return planned ? `${base} • Proposé : ${planned.start}–${planned.end}` : 'Saisie manuelle des heures travaillées nécessaire.';
 }
 
 function renderSummary() {
@@ -236,14 +321,51 @@ function renderSummary() {
   elements.summaryMonthOvertime.classList.toggle('has-overtime', month.dailyOvertimeMinutes > 0);
 }
 
+function renderBalances() {
+  const year = balanceYear;
+  const yearLeaves = Object.entries(data.leaves).filter(([date]) => date.startsWith(year));
+  const used = (type) => yearLeaves
+    .filter(([, entry]) => entry.type === type)
+    .reduce((total, [, entry]) => total + entry.minutes, 0);
+  const cards = Object.keys(DEFAULT_QUOTAS).map((type) => {
+    const quotaMinutes = Math.round(data.settings.quotas[type] * data.settings.leaveDayMinutes);
+    const usedMinutes = used(type);
+    const remaining = quotaMinutes - usedMinutes;
+    return {
+      type,
+      value: formatDays(remaining),
+      detail: `restants • ${formatDays(quotaMinutes)} autorisés • ${formatDays(usedMinutes)} posés`,
+      negative: remaining < 0
+    };
+  });
+  const acquired = getAcquiredOvertime(validEntries(), data.settings, year);
+  const usedHS = used('HS');
+  const remainingHS = acquired - usedHS;
+  cards.push({
+    type: 'HS',
+    value: formatSignedDuration(remainingHS),
+    detail: `restants • ${formatDuration(acquired)} acquises • ${formatDuration(usedHS)} posées`,
+    negative: remainingHS < 0
+  });
+
+  elements.balanceYear.textContent = year;
+  elements.balancesGrid.innerHTML = cards.map((card) => `<article class="balance-item${card.negative ? ' negative' : ''}">
+    <h3>${card.type}</h3>
+    <span class="balance-value">${escapeHtml(card.value)}</span>
+    <p class="balance-detail">${escapeHtml(card.detail)}</p>
+  </article>`).join('');
+  elements.balanceNote.textContent = `Conversion : 1 journée = ${formatDuration(data.settings.leaveDayMinutes)}. CA/CAS/RTT : quota annuel ; HS : heures supplémentaires enregistrées.`;
+}
+
 function renderDayDetails() {
+  clearError(elements.leaveError);
   const info = getDayInfo(selectedDate);
   const statuses = [];
   if (info.holiday) {
     statuses.push(`Férié : ${info.holiday}`);
   }
-  if (info.leave) {
-    statuses.push(LEAVE_LABELS[info.leave]);
+  if (info.leaveEntry) {
+    statuses.push(leaveDescription(info.leaveEntry));
   }
   if (info.actual) {
     statuses.push(`Journée saisie : ${formatDuration(calculateEntry(info.actual, data.settings.dailyMinutes).workedMinutes)}`);
@@ -253,9 +375,11 @@ function renderDayDetails() {
   }
   elements.selectedDateLabel.textContent = formatFullDate(selectedDate);
   elements.selectedDayStatus.textContent = statuses.join(' • ');
-  elements.selectedDaySchedule.textContent = info.holiday || info.leave === 'full'
-    ? 'Aucun horaire prérempli.'
-    : scheduleText(info.schedule) || (info.actual ? `Horaire saisi : ${info.actual.start}–${info.actual.end}` : 'Aucun horaire alterné configuré.');
+  elements.selectedDaySchedule.textContent = proposedScheduleText(info);
+  elements.currentLeave.innerHTML = info.leaveEntry ? `<div class="leave-current-item">
+    <span><strong>${escapeHtml(leaveDescription(info.leaveEntry))}</strong></span>
+    <button type="button" data-remove-leave="${selectedDate}">Retirer</button>
+  </div>` : '';
 }
 
 function renderAgenda() {
@@ -274,10 +398,11 @@ function renderAgenda() {
       classes.push('holiday');
       label = 'Férié';
       status = `Férié : ${info.holiday}`;
-    } else if (info.leave) {
+    } else if (info.leaveEntry) {
       classes.push(`leave-${info.leave}`);
-      label = info.leave === 'full' ? 'Congé' : info.leave === 'am' ? 'AM' : 'PM';
-      status = LEAVE_LABELS[info.leave];
+      const suffix = info.leave === 'am' ? ' AM' : info.leave === 'pm' ? ' PM' : info.leave === 'hours' ? ' H' : '';
+      label = `${info.leaveEntry.type}${suffix}`;
+      status = leaveDescription(info.leaveEntry);
     } else if (info.work) {
       status = 'Jour travaillé';
     }
@@ -365,6 +490,7 @@ function renderAll() {
   renderSummary();
   renderHistory();
   renderAgenda();
+  renderBalances();
 }
 
 function renderSettings() {
@@ -373,6 +499,10 @@ function renderSettings() {
   elements.scheduleEnabled.checked = data.settings.scheduleEnabled;
   elements.referenceWeek.value = data.settings.referenceWeek;
   elements.frenchHolidays.checked = data.settings.frenchHolidays;
+  elements.leaveDayHours.value = String(data.settings.leaveDayMinutes / 60);
+  elements.quotaCA.value = String(data.settings.quotas.CA);
+  elements.quotaCAS.value = String(data.settings.quotas.CAS);
+  elements.quotaRTT.value = String(data.settings.quotas.RTT);
 }
 
 function toggleLunchFields() {
@@ -390,20 +520,28 @@ function plannedEntry(date) {
     return null;
   }
   const entry = { ...info.schedule.entry };
-  if (!info.leave) {
+  if (!info.leaveEntry) {
     return entry;
   }
-  const { periods, pause } = info.schedule;
-  if (info.leave === 'am') {
-    entry.start = periods.length > 1 ? periods[1][0] : pause?.[1] || periods[0][0];
-    entry.end = periods[periods.length - 1][1];
-  } else {
-    entry.start = periods[0][0];
-    entry.end = periods.length > 1 ? periods[0][1] : pause?.[0] || periods[periods.length - 1][1];
+  if (info.leave === 'am' || info.leave === 'pm') {
+    const { periods, pause } = info.schedule;
+    if (info.leave === 'am') {
+      entry.start = periods.length > 1 ? periods[1][0] : pause?.[1] || periods[0][0];
+      entry.end = periods[periods.length - 1][1];
+    } else {
+      entry.start = periods[0][0];
+      entry.end = periods.length > 1 ? periods[0][1] : pause?.[0] || periods[periods.length - 1][1];
+    }
+    entry.continuous = true;
+    entry.lunchStart = '';
+    entry.lunchEnd = '';
   }
-  entry.continuous = true;
-  entry.lunchStart = '';
-  entry.lunchEnd = '';
+  if (info.leave === 'hours') {
+    entry.end = shiftTime(entry.end, -info.leaveEntry.minutes);
+    if (!entry.end || validateEntry(entry).length > 0) {
+      return null;
+    }
+  }
   return entry;
 }
 
@@ -418,12 +556,17 @@ function updateScheduleHint() {
   if (info.holiday) {
     hints.push(`Férié : ${info.holiday}`);
   }
-  if (info.leave) {
-    hints.push(LEAVE_LABELS[info.leave]);
+  if (info.leaveEntry) {
+    hints.push(leaveDescription(info.leaveEntry));
   }
   const scheduled = scheduleText(info.schedule);
   if (scheduled && !info.holiday && info.leave !== 'full') {
     hints.push(scheduled);
+  }
+  if (info.leave === 'hours') {
+    hints.push(plannedEntry(date)
+      ? `Fin proposée ajustée de ${formatDuration(info.leaveEntry.minutes)}.`
+      : 'Saisie manuelle des heures travaillées nécessaire.');
   }
   if (info.actual) {
     hints.push('Journée déjà enregistrée');
@@ -452,6 +595,7 @@ function selectDate(date, updateForm = true) {
   }
   selectedDate = date;
   agendaCursor = `${date.slice(0, 7)}-01`;
+  balanceYear = date.slice(0, 4);
   if (updateForm) {
     elements.entryDate.value = date;
     if (!editingDate) {
@@ -462,6 +606,7 @@ function selectDate(date, updateForm = true) {
     }
   }
   renderAgenda();
+  renderBalances();
 }
 
 function changeMonth(amount) {
@@ -469,7 +614,9 @@ function changeMonth(amount) {
   date.setUTCMonth(date.getUTCMonth() + amount);
   agendaCursor = date.toISOString().slice(0, 10);
   selectedDate = agendaCursor;
+  balanceYear = agendaCursor.slice(0, 4);
   renderAgenda();
+  renderBalances();
 }
 
 function resetEntryForm() {
@@ -578,40 +725,78 @@ function handleAgendaClick(event) {
   }
 }
 
-function handleLeaveClick(event) {
-  const button = event.target.closest('button[data-leave]');
-  if (!button) {
+function toggleLeaveHours() {
+  const hours = elements.leaveUnit.value === 'hours';
+  elements.leaveHoursField.hidden = !hours;
+  elements.leaveHours.required = hours;
+}
+
+function handleLeaveSubmit(event) {
+  event.preventDefault();
+  const type = elements.leaveType.value;
+  const unit = elements.leaveUnit.value;
+  if (!LEAVE_TYPES.includes(type) || !Object.hasOwn(UNIT_LABELS, unit)) {
+    showError(elements.leaveError, 'Choisissez un type et une durée de congé valides.');
     return;
   }
-  const value = button.dataset.leave;
+  let minutes = unit === 'full' ? data.settings.leaveDayMinutes : Math.round(data.settings.leaveDayMinutes / 2);
+  if (unit === 'hours') {
+    minutes = hoursToMinutes(elements.leaveHours.value);
+    if (minutes === null || minutes <= 0 || minutes > 1440) {
+      showError(elements.leaveError, 'Saisissez un nombre d’heures supérieur à zéro et ne dépassant pas 24.');
+      return;
+    }
+  }
   const info = getDayInfo(selectedDate);
-  if (value !== 'remove' && info.holiday) {
-    showToast('Ce jour est déjà férié.');
+  if (info.holiday) {
+    showError(elements.leaveError, 'Ce jour est déjà férié.');
     return;
   }
-  if (value === 'remove' && !info.leave) {
-    showToast('Aucun congé à retirer pour cette date.');
+  if (data.leaves[selectedDate] && !window.confirm('Un congé existe déjà à cette date. Voulez-vous le remplacer ?')) {
     return;
   }
 
   const previousData = data;
-  const leaves = { ...data.leaves };
-  if (value === 'remove') {
-    delete leaves[selectedDate];
-  } else {
-    leaves[selectedDate] = value;
-  }
+  const leaves = { ...data.leaves, [selectedDate]: { type, unit, minutes } };
   data = { ...data, leaves };
   if (!saveData()) {
     data = previousData;
-    showToast('Impossible d’enregistrer le congé.');
+    showError(elements.leaveError, 'Impossible d’enregistrer le congé.');
     return;
   }
+  clearError(elements.leaveError);
+  elements.leaveHours.value = '';
   if (!editingDate) {
     applyDateToForm(selectedDate);
   }
   renderAll();
-  showToast(value === 'remove' ? 'Congé retiré.' : 'Congé ajouté à l’agenda.');
+  showToast('Congé ajouté à l’agenda.');
+}
+
+function handleLeaveClick(event) {
+  const button = event.target.closest('button[data-remove-leave]');
+  if (!button) {
+    return;
+  }
+  const date = button.dataset.removeLeave;
+  if (!data.leaves[date]) {
+    showToast('Aucun congé à retirer pour cette date.');
+    return;
+  }
+  const previousData = data;
+  const leaves = { ...data.leaves };
+  delete leaves[date];
+  data = { ...data, leaves };
+  if (!saveData()) {
+    data = previousData;
+    showToast('Impossible de retirer le congé.');
+    return;
+  }
+  if (date === selectedDate && !editingDate) {
+    applyDateToForm(date);
+  }
+  renderAll();
+  showToast('Congé retiré.');
 }
 
 function handleSettingsSubmit(event) {
@@ -621,6 +806,12 @@ function handleSettingsSubmit(event) {
   const scheduleEnabled = elements.scheduleEnabled.checked;
   const referenceWeek = elements.referenceWeek.value;
   const frenchHolidays = elements.frenchHolidays.checked;
+  const leaveDayMinutes = hoursToMinutes(elements.leaveDayHours.value);
+  const quotas = {
+    CA: quotaValue(elements.quotaCA.value, null),
+    CAS: quotaValue(elements.quotaCAS.value, null),
+    RTT: quotaValue(elements.quotaRTT.value, null)
+  };
   if (dailyMinutes === null || dailyMinutes <= 0 || dailyMinutes > 1440) {
     showError(elements.settingsError, 'Saisissez une durée quotidienne supérieure à zéro et ne dépassant pas 24 heures.');
     return;
@@ -633,11 +824,19 @@ function handleSettingsSubmit(event) {
     showError(elements.settingsError, 'Choisissez une date valide pour la semaine A de référence.');
     return;
   }
+  if (leaveDayMinutes === null || leaveDayMinutes <= 0 || leaveDayMinutes > 1440) {
+    showError(elements.settingsError, 'Saisissez une valeur valide pour la journée de congé.');
+    return;
+  }
+  if (Object.values(quotas).some((value) => value === null)) {
+    showError(elements.settingsError, 'Saisissez des quotas annuels valides pour CA, CAS et RTT.');
+    return;
+  }
 
   const previousData = data;
   data = {
     ...data,
-    settings: { ...data.settings, dailyMinutes, weeklyMinutes, scheduleEnabled, referenceWeek, frenchHolidays }
+    settings: { ...data.settings, dailyMinutes, weeklyMinutes, scheduleEnabled, referenceWeek, frenchHolidays, leaveDayMinutes, quotas }
   };
   if (!saveData()) {
     data = previousData;
@@ -693,6 +892,13 @@ function initialize() {
   const today = localDateKey();
   elements.entryDate.value = today;
   renderSettings();
+  if (!elements.leaveType.value) {
+    elements.leaveType.value = 'CA';
+  }
+  if (!elements.leaveUnit.value) {
+    elements.leaveUnit.value = 'full';
+  }
+  toggleLeaveHours();
   applyDateToForm(today);
   renderAll();
   updateNetworkStatus();
@@ -704,6 +910,8 @@ function initialize() {
   elements.historyList.addEventListener('click', handleHistoryClick);
   elements.agendaGrid.addEventListener('click', handleAgendaClick);
   elements.dayDetails.addEventListener('click', handleLeaveClick);
+  elements.leaveForm.addEventListener('submit', handleLeaveSubmit);
+  elements.leaveUnit.addEventListener('change', toggleLeaveHours);
   elements.previousMonth.addEventListener('click', () => changeMonth(-1));
   elements.nextMonth.addEventListener('click', () => changeMonth(1));
   elements.settingsForm.addEventListener('submit', handleSettingsSubmit);

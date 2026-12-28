@@ -50,10 +50,14 @@ test('la semaine A prévoit 8 h du lundi au vendredi et 7 h 25 le samedi coupé'
   assert.equal(getSchedule('2026-05-24', settings).entry, null);
 });
 
-test('la semaine B prévoit 8 h du lundi au jeudi et 7 h 25 le vendredi, sans samedi', () => {
+test('la semaine B prévoit 8 h du mardi au jeudi et 7 h 25 le vendredi, avec lundi et samedi au repos', () => {
   const monday = getSchedule('2026-06-08', settings);
   assert.equal(monday.week, 'B');
-  assert.equal(calculateEntry(monday.entry).workedMinutes, 480);
+  assert.equal(monday.entry, null);
+
+  const tuesday = getSchedule('2026-06-09', settings);
+  assert.equal(tuesday.week, 'B');
+  assert.equal(calculateEntry(tuesday.entry).workedMinutes, 480);
 
   const friday = getSchedule('2026-06-12', settings);
   assert.deepEqual(friday.periods, [['08:00', '17:25']]);
@@ -63,12 +67,12 @@ test('la semaine B prévoit 8 h du lundi au jeudi et 7 h 25 le vendredi, sans sa
   assert.equal(getSchedule('2026-06-14', settings).entry, null);
 });
 
-test('les modèles hebdomadaires totalisent 47 h 25 en A et 39 h 25 en B', () => {
+test('les modèles hebdomadaires totalisent 47 h 25 en A et 31 h 25 en B', () => {
   const weekA = weekEntries('2026-06-15').reduce((total, entry) => total + calculateEntry(entry).workedMinutes, 0);
   const weekB = weekEntries('2026-06-08').reduce((total, entry) => total + calculateEntry(entry).workedMinutes, 0);
 
   assert.equal(weekA, 2845);
-  assert.equal(weekB, 2365);
+  assert.equal(weekB, 1885);
 });
 
 test('la désactivation ou une référence absente supprime les horaires automatiques', () => {

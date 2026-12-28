@@ -1,20 +1,21 @@
 # Suivi d’heures
 
-Application web installable sur Android pour suivre son temps de travail : horaires, pauses, semaines alternées, jours fériés, congés, dépassements et heures supplémentaires.
+Application web installable sur Android pour suivre son temps de travail : horaires, pauses, semaines alternées, jours fériés, congés CA/CAS/HS/RTT, compteurs annuels, dépassements et heures supplémentaires.
 
 L’interface est conçue pour un téléphone Samsung et utilise HTML, CSS et JavaScript, sans dépendance externe. Après sa première ouverture, l’application fonctionne hors ligne et conserve les données localement sur le téléphone.
 
 ## Aperçu illustré
 
-[Voir les trois écrans de l’application (PDF)](docs/apercu-application.pdf) : accueil avec agenda mensuel, saisie avec totaux, puis historique et réglages.
+[Voir les trois écrans de l’application (PDF)](docs/apercu-application.pdf) : accueil avec agenda mensuel et compteurs, saisie avec totaux, puis historique et réglages.
 
 Cet aperçu utilise des données fictives pour illustrer l’interface. Il ne s’agit pas d’une capture de l’application en cours d’exécution.
 
 ## Fonctionnalités
 
-- Page d’accueil avec agenda mensuel et navigation entre les mois.
-- Trait rouge sur les jours travaillés, fériés en jaune et congés en vert.
-- Congés à la journée entière, le matin ou l’après-midi, avec retrait possible.
+- Page d’accueil avec agenda mensuel, navigation entre les mois et compteurs annuels.
+- Trait rouge sur les jours travaillés, fériés en jaune et absences colorées avec leur code CA, CAS, HS ou RTT.
+- Absences à la journée entière, le matin, l’après-midi ou en heures, avec retrait possible.
+- Compteurs CA, CAS, RTT et HS : restant, quota ou heures acquises, et quantité déjà posée.
 - Alternance automatique de deux semaines types et préremplissage du formulaire.
 - Jours fériés français de métropole calculés automatiquement, option désactivable.
 - Saisie de l’heure d’arrivée et de départ, pause du midi ou journée continue.
@@ -22,10 +23,10 @@ Cet aperçu utilise des données fictives pour illustrer l’interface. Il ne s�
 - Totaux pour la semaine du lundi au dimanche et pour le mois.
 - Dépassement journalier et heures supplémentaires hebdomadaires.
 - Historique regroupé par semaine et export CSV des journées travaillées.
-- Réglages des durées contractuelles quotidienne et hebdomadaire.
+- Réglages du contrat, de la conversion des congés et des quotas annuels.
 - Installation sur l’écran d’accueil et fonctionnement hors ligne.
 
-## Semaines alternées et absences
+## Semaines alternées
 
 ### Semaine A — 47 h 25 prévues
 
@@ -33,9 +34,10 @@ Cet aperçu utilise des données fictives pour illustrer l’interface. Il ne s�
 - Samedi : **09:50–13:00** puis **13:45–18:00**, soit 7 h 25.
 - Dimanche : repos.
 
-### Semaine B — 39 h 25 prévues
+### Semaine B — 31 h 25 prévues
 
-- Lundi au jeudi : **08:00–18:00**, pause **12:00–14:00**.
+- Lundi : repos.
+- Mardi au jeudi : **08:00–18:00**, pause **12:00–14:00**, soit 8 h travaillées par jour.
 - Vendredi : **08:00–17:25**, pause **12:00–14:00**, soit 7 h 25.
 - Samedi et dimanche : repos.
 
@@ -43,9 +45,33 @@ Dans **Réglages des horaires**, choisir une date quelconque de la **semaine A d
 
 Les jours fériés français de métropole sont calculés, y compris le lundi de Pâques, l’Ascension et le lundi de Pentecôte. Ils sont affichés en jaune et ne préremplissent aucun horaire. L’option peut être désactivée si elle ne correspond pas à votre situation.
 
-Pour ajouter un congé, toucher un jour dans l’agenda puis choisir **Congé entier**, **Demi-journée matin** ou **Demi-journée après-midi**. Une demi-journée adapte l’horaire proposé : par exemple, un congé le matin sur une journée 08:00–18:00 avec pause 12:00–14:00 propose de travailler 14:00–18:00.
+## Congés et compteurs
 
-**Les horaires prévus dans l’agenda ne sont pas comptés dans les totaux.** Seules les journées réellement enregistrées avec le bouton **Enregistrer** alimentent les totaux et l’historique.
+Pour ajouter une absence, toucher un jour dans l’agenda, puis choisir :
+
+- **Le type** : CA, CAS, HS ou RTT.
+- **La durée** : journée entière, demi-journée le matin, demi-journée l’après-midi ou nombre d’heures.
+
+Une seule absence est enregistrée par date. En ajouter une nouvelle sur un jour déjà concerné propose de remplacer la précédente. Les anciennes absences sont migrées automatiquement en CA.
+
+Les quotas annuels par défaut sont :
+
+- **CA : 25 jours par an**.
+- **CAS : 2 jours par an**.
+- **RTT : 16 jours par an**.
+- **HS : pas de quota fixe**, le solde étant calculé à partir des heures supplémentaires enregistrées.
+
+La conversion par défaut est **1 journée de congé = 8 h**. Elle est modifiable dans les réglages, tout comme les quotas. Une demi-journée vaut la moitié de cette valeur. Les absences déjà enregistrées conservent leur durée historique si la conversion change ensuite.
+
+Pour une absence en heures, l’heure de fin proposée est réduite du nombre d’heures posées. Si le calcul est incompatible avec la pause ou la journée, l’application demande une saisie manuelle au lieu de produire un total incorrect.
+
+Les compteurs fonctionnent ainsi :
+
+- **CA/CAS/RTT restants** = quota annuel converti en heures − absences de ce type posées pendant l’année affichée.
+- **HS restantes** = heures supplémentaires hebdomadaires acquises avec les journées enregistrées − HS posées pendant l’année affichée.
+- Un solde négatif est signalé en rouge.
+
+**Les horaires prévus dans l’agenda ne sont pas comptés dans les totaux.** Seules les journées réellement enregistrées avec le bouton **Enregistrer** alimentent les totaux, l’historique et les HS acquises.
 
 ## Règles de calcul
 
@@ -54,14 +80,14 @@ Pour ajouter un congé, toucher un jour dans l’agenda puis choisir **Congé en
 - **Heures supplémentaires hebdomadaires** = total travaillé du lundi au dimanche − contrat hebdomadaire, uniquement lorsque le résultat est positif.
 - Le total mensuel additionne les temps travaillés et affiche séparément la somme des dépassements journaliers.
 
-Les durées contractuelles par défaut sont de **7 h par jour** et **35 h par semaine**. Elles peuvent être modifiées dans **Réglages des horaires** et ne sont pas déduites automatiquement des semaines types.
+Les durées contractuelles par défaut sont de **7 h par jour** et **39 h par semaine**. Le contrat quotidien reste indépendant et modifiable. Les contrats ne sont pas déduits automatiquement des semaines types.
 
 ## Utilisation
 
-1. Ouvrir **Réglages des horaires** pour vérifier le contrat et choisir la semaine A de référence.
-2. Dans l’agenda, toucher un jour pour afficher son horaire prévu ou ajouter un congé.
+1. Ouvrir **Réglages des horaires** pour vérifier le contrat de 39 h, la semaine A de référence, la conversion des congés et les quotas.
+2. Dans l’agenda, toucher un jour pour afficher son horaire prévu ou ajouter une absence.
 3. Vérifier les heures préremplies dans le formulaire, les modifier si nécessaire, puis toucher **Enregistrer**.
-4. Consulter les totaux et l’historique. Utiliser **Exporter CSV** pour obtenir une copie des journées travaillées saisies.
+4. Consulter les compteurs, les totaux et l’historique. Utiliser **Exporter CSV** pour obtenir une copie des journées travaillées saisies.
 
 Les données sont enregistrées dans le stockage local du navigateur. Elles ne sont envoyées à aucun serveur. Effacer les données du site dans Chrome les supprime également.
 
@@ -93,11 +119,11 @@ Ouvrir ensuite `http://127.0.0.1:8080` dans un navigateur.
 
 ## Structure
 
-- `index.html` : agenda, interface mobile et formulaires.
-- `styles.css` : mise en page tactile, agenda et codes couleur.
-- `core.js` : validation, calculs, semaines alternées et jours fériés.
-- `app.js` : agenda, congés, préremplissage, historique et stockage local.
+- `index.html` : agenda, compteurs, interface mobile et formulaires.
+- `styles.css` : mise en page tactile, agenda, absences et codes couleur.
+- `core.js` : validation, calculs, semaines alternées, jours fériés et HS acquises.
+- `app.js` : agenda, types de congés, soldes, préremplissage, historique et stockage local.
 - `manifest.webmanifest` et `sw.js` : installation et mode hors ligne.
 - `icons/` : icônes Android 192 × 192 et 512 × 512.
 - `docs/apercu-application.pdf` : aperçu illustré de trois écrans avec des données fictives.
-- `tests/` : tests automatisés des calculs, de l’agenda et des ressources PWA.
+- `tests/` : tests automatisés des calculs, des congés, des soldes et des ressources PWA.

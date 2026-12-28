@@ -13,7 +13,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
 endobj
 5 0 obj
-<< /Length 7548 >>
+<< /Length 7543 >>
 stream
 0.953 0.965 0.984 rg
 0.00 0.00 390.00 844.00 re f
@@ -108,11 +108,11 @@ BT /F2 9.00 Tf 1 0 0 1 34.00 581.00 Tm (Semaine du 18 mai) Tj ET
 0.063 0.231 0.510 rg
 BT /F2 23.00 Tf 1 0 0 1 34.00 542.00 Tm (35 h 25) Tj ET
 0.380 0.439 0.541 rg
-BT /F1 8.00 Tf 1 0 0 1 34.00 520.00 Tm (Objectif : 35 h 00) Tj ET
+BT /F1 8.00 Tf 1 0 0 1 34.00 520.00 Tm (Objectif : 39 h 00) Tj ET
 0.631 0.361 0.000 rg
-BT /F2 8.50 Tf 1 0 0 1 34.00 495.50 Tm (+0 h 25 d’heures) Tj ET
+BT /F2 8.50 Tf 1 0 0 1 34.00 495.50 Tm (Aucune heure) Tj ET
 0.631 0.361 0.000 rg
-BT /F2 8.50 Tf 1 0 0 1 34.00 481.50 Tm (supplémentaires) Tj ET
+BT /F2 8.50 Tf 1 0 0 1 34.00 481.50 Tm (supplémentaire) Tj ET
 1.000 1.000 1.000 rg
 0.875 0.902 0.945 RG
 0.8 w
@@ -299,7 +299,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 390 844] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
 endobj
 7 0 obj
-<< /Length 7535 >>
+<< /Length 7530 >>
 stream
 0.953 0.965 0.984 rg
 0.00 0.00 390.00 844.00 re f
@@ -408,7 +408,7 @@ f
 0.090 0.169 0.302 rg
 BT /F2 10.00 Tf 1 0 0 1 26.00 586.00 Tm (Semaine du 18 mai) Tj ET
 0.631 0.361 0.000 rg
-BT /F2 8.00 Tf 1 0 0 1 26.00 566.00 Tm (+0 h 25 d’heures supplémentaires) Tj ET
+BT /F2 8.00 Tf 1 0 0 1 26.00 566.00 Tm (Aucune heure supplémentaire) Tj ET
 0.063 0.231 0.510 rg
 BT /F2 13.00 Tf 1 0 0 1 322.22 583.00 Tm (35 h 25) Tj ET
 0.380 0.439 0.541 rg
@@ -566,7 +566,7 @@ B
 0.090 0.169 0.302 rg
 BT /F2 10.00 Tf 1 0 0 1 28.00 91.00 Tm (Réglages des horaires) Tj ET
 0.380 0.439 0.541 rg
-BT /F1 8.50 Tf 1 0 0 1 28.00 69.50 Tm (Contrat : 7 h/jour  •  35 h/semaine) Tj ET
+BT /F1 8.50 Tf 1 0 0 1 28.00 69.50 Tm (Contrat : 7 h/jour  •  39 h/semaine) Tj ET
 0.090 0.306 0.651 rg
 BT /F2 18.00 Tf 1 0 0 1 353.00 73.00 Tm (+) Tj ET
 endstream
@@ -575,7 +575,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 390 844] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
 endobj
 9 0 obj
-<< /Length 19894 >>
+<< /Length 19840 >>
 stream
 0.953 0.965 0.984 rg
 0.00 0.00 390.00 844.00 re f
@@ -874,7 +874,6 @@ B
 0.090 0.169 0.302 rg
 BT /F2 10.00 Tf 1 0 0 1 33.00 435.00 Tm (11) Tj ET
 0.851 0.176 0.125 RG
-2.5 w 21.00 405.00 m 55.00 405.00 l S
 1.000 1.000 1.000 rg
 0.875 0.902 0.945 RG
 0.8 w
@@ -1032,7 +1031,7 @@ B
 0.090 0.169 0.302 rg
 BT /F2 10.00 Tf 1 0 0 1 137.00 378.00 Tm (20) Tj ET
 0.075 0.475 0.357 rg
-BT /F2 5.80 Tf 1 0 0 1 134.52 360.20 Tm (Congé) Tj ET
+BT /F2 5.80 Tf 1 0 0 1 134.52 360.20 Tm (CA) Tj ET
 0.906 0.965 0.937 rg
 0.090 0.306 0.651 RG
 1.5 w
@@ -1050,7 +1049,7 @@ B
 0.090 0.169 0.302 rg
 BT /F2 10.00 Tf 1 0 0 1 189.00 378.00 Tm (21) Tj ET
 0.075 0.475 0.357 rg
-BT /F2 5.80 Tf 1 0 0 1 190.64 360.20 Tm (AM) Tj ET
+BT /F2 5.80 Tf 1 0 0 1 190.64 360.20 Tm (RTT AM) Tj ET
 0.851 0.176 0.125 RG
 2.5 w 177.00 348.00 m 211.00 348.00 l S
 1.000 1.000 1.000 rg
@@ -1310,9 +1309,9 @@ B
 0.090 0.169 0.302 rg
 BT /F2 11.00 Tf 1 0 0 1 26.00 155.00 Tm (Jeudi 21 mai 2026) Tj ET
 0.075 0.475 0.357 rg
-BT /F2 8.50 Tf 1 0 0 1 26.00 135.50 Tm (Congé — demi-journée le matin) Tj ET
+BT /F2 8.50 Tf 1 0 0 1 26.00 135.50 Tm (RTT — demi-journée le matin) Tj ET
 0.090 0.306 0.651 rg
-BT /F2 7.50 Tf 1 0 0 1 26.00 116.50 Tm (Semaine A — 08:00–18:00 • Pause 12:00–14:00) Tj ET
+BT /F2 7.50 Tf 1 0 0 1 26.00 116.50 Tm (CA • CAS • HS • RTT • 1 jour = 8 h) Tj ET
 0.910 0.945 1.000 rg
 0.780 0.847 0.941 RG
 0.8 w
@@ -1378,7 +1377,7 @@ B
 0.706 0.137 0.094 rg
 BT /F2 7.00 Tf 1 0 0 1 163.26 48.00 Tm (Retirer le congé) Tj ET
 0.380 0.439 0.541 rg
-BT /F1 7.00 Tf 1 0 0 1 114.57 10.00 Tm (Horaires prévus non comptés avant enregistrement) Tj ET
+BT /F1 7.00 Tf 1 0 0 1 114.57 10.00 Tm (CA 25 j • CAS 2 j • RTT 16 j • Contrat 39 h) Tj ET
 endstream
 endobj
 10 0 obj
@@ -1392,13 +1391,13 @@ xref
 0000000134 00000 n 
 0000000231 00000 n 
 0000000333 00000 n 
-0000007933 00000 n 
-0000008069 00000 n 
-0000015656 00000 n 
-0000015792 00000 n 
-0000035738 00000 n 
+0000007928 00000 n 
+0000008064 00000 n 
+0000015646 00000 n 
+0000015782 00000 n 
+0000035675 00000 n 
 trailer
 << /Size 11 /Root 1 0 R >>
 startxref
-35875
+35812
 %%EOF

@@ -13,4 +13,9 @@ test('l’aperçu PDF contient trois pages avec l’agenda et les horaires perso
   assert.ok(content.includes('09:50'));
   assert.ok(content.includes('13:45'));
   assert.ok(content.includes('Demi-journée de congé'));
+  assert.ok(content.includes('RTT AM'));
+  assert.ok(content.includes('Objectif : 39 h 00'));
+  assert.ok(content.includes('CA 25 j'));
+  assert.ok(content.includes('CAS 2 j'));
+  assert.ok(content.includes('RTT 16 j'));
 });

@@ -1,6 +1,6 @@
 export const DEFAULT_SETTINGS = Object.freeze({
   dailyMinutes: 420,
-  weeklyMinutes: 2100
+  weeklyMinutes: 2340
 });
 
 export function parseTime(value) {
@@ -9,6 +9,20 @@ export function parseTime(value) {
   }
   const [hours, minutes] = value.split(':').map(Number);
   return hours * 60 + minutes;
+}
+
+export function shiftTime(value, difference) {
+  const minutes = parseTime(value);
+  if (minutes === null) {
+    return null;
+  }
+  const shifted = minutes + difference;
+  if (shifted < 0 || shifted >= 1440) {
+    return null;
+  }
+  const hours = Math.floor(shifted / 60);
+  const remainder = shifted % 60;
+  return `${String(hours).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`;
 }
 
 export function isDateKey(value) {
@@ -71,7 +85,7 @@ export function getSchedule(dateKey, settings = {}) {
   } else if (week === 'A' && day === 6) {
     periods = [['09:50', '13:00'], ['13:45', '18:00']];
     pause = ['13:00', '13:45'];
-  } else if (week === 'B' && day >= 1 && day <= 4) {
+  } else if (week === 'B' && day >= 2 && day <= 4) {
     periods = [['08:00', '18:00']];
     pause = ['12:00', '14:00'];
   } else if (week === 'B' && day === 5) {
@@ -250,6 +264,23 @@ export function summarizeEntries(entries, settings, referenceDate) {
       dailyOvertimeMinutes: monthDailyOvertime
     }
   };
+}
+
+export function getAcquiredOvertime(entries, settings, year) {
+  const contracts = { ...DEFAULT_SETTINGS, ...settings };
+  const weeks = new Map();
+  for (const entry of entries) {
+    if (!isDateKey(entry.date) || validateEntry(entry).length > 0) {
+      continue;
+    }
+    const weekStart = getWeekStart(entry.date);
+    if (!weekStart.startsWith(year)) {
+      continue;
+    }
+    const worked = calculateEntry(entry, contracts.dailyMinutes).workedMinutes;
+    weeks.set(weekStart, (weeks.get(weekStart) || 0) + worked);
+  }
+  return [...weeks.values()].reduce((total, worked) => total + Math.max(0, worked - contracts.weeklyMinutes), 0);
 }
 
 function csvCell(value) {
