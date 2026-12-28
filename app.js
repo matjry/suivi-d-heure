@@ -51,6 +51,8 @@ const elements = {
   selectedDayStatus: byId('selectedDayStatus'),
   selectedDaySchedule: byId('selectedDaySchedule'),
   leaveForm: byId('leaveForm'),
+  hsAcquired: byId('hsAcquired'),
+  leaveSubmit: byId('leaveSubmit'),
   leaveType: byId('leaveType'),
   leaveUnit: byId('leaveUnit'),
   leaveHoursField: byId('leaveHoursField'),
@@ -110,7 +112,8 @@ function freshData() {
       contractVersion: CONTRACT_VERSION
     },
     entries: {},
-    leaves: {}
+    leaves: {},
+    hsAcquired: {}
   };
 }
 
@@ -150,7 +153,8 @@ function loadData() {
         quotas
       },
       entries: parsed.entries && typeof parsed.entries === 'object' && !Array.isArray(parsed.entries) ? parsed.entries : {},
-      leaves: migrateLeaves(parsed.leaves, leaveDayMinutes)
+      leaves: migrateLeaves(parsed.leaves, leaveDayMinutes),
+      hsAcquired: migrateHsAcquired(parsed.hsAcquired)
     };
   } catch {
     return defaults;
@@ -186,6 +190,16 @@ function migrateLeaves(value, leaveDayMinutes) {
     }
   }
   return leaves;
+}
+
+function migrateHsAcquired(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return {};
+  }
+  return Object.fromEntries(Object.entries(value).filter(([date, minutes]) => {
+    const parsed = Number(minutes);
+    return isDateKey(date) && Number.isFinite(parsed) && parsed > 0;
+  }).map(([date, minutes]) => [date, Number(minutes)]));
 }
 
 function saveData() {
@@ -279,6 +293,7 @@ function getDayInfo(date) {
   const holiday = data.settings.frenchHolidays ? getFrenchHoliday(date) : null;
   const leaveEntry = data.leaves[date] || null;
   const leave = leaveEntry?.unit || null;
+  const hsAcquiredMinutes = data.hsAcquired[date] || 0;
   return {
     date,
     actual,
@@ -286,6 +301,7 @@ function getDayInfo(date) {
     holiday,
     leave,
     leaveEntry,
+    hsAcquiredMinutes,
     work: Boolean(actual || schedule?.entry)
   };
 }
@@ -349,13 +365,17 @@ function renderBalances() {
       negative: remaining < 0
     };
   });
-  const acquired = getAcquiredOvertime(validEntries(), data.settings, year);
+  const automaticAcquired = getAcquiredOvertime(validEntries(), data.settings, year);
+  const manualAcquired = Object.entries(data.hsAcquired)
+    .filter(([date]) => date.startsWith(year))
+    .reduce((total, [, minutes]) => total + minutes, 0);
+  const acquired = automaticAcquired + manualAcquired;
   const usedHS = used('HS');
   const remainingHS = acquired - usedHS;
   cards.push({
     type: 'HS',
     value: formatSignedDuration(remainingHS),
-    detail: `restants • ${formatDuration(acquired)} acquises • ${formatDuration(usedHS)} posées`,
+    detail: `restants • ${formatDuration(automaticAcquired)} auto + ${formatDuration(manualAcquired)} manuelles • ${formatDuration(usedHS)} posées`,
     negative: remainingHS < 0
   });
 
@@ -365,7 +385,7 @@ function renderBalances() {
     <span class="balance-value">${escapeHtml(card.value)}</span>
     <p class="balance-detail">${escapeHtml(card.detail)}</p>
   </article>`).join('');
-  elements.balanceNote.textContent = `Conversion : 1 journée = ${formatDuration(data.settings.leaveDayMinutes)}. CA/CAS/RTT : quota annuel ; HS : heures supplémentaires enregistrées.`;
+  elements.balanceNote.textContent = `Conversion : 1 journée = ${formatDuration(data.settings.leaveDayMinutes)}. HS = automatiques + manuelles − posées. Ne saisissez manuellement que des HS non déjà comptées.`;
 }
 
 function renderDayDetails() {
@@ -378,6 +398,9 @@ function renderDayDetails() {
   if (info.leaveEntry) {
     statuses.push(leaveDescription(info.leaveEntry));
   }
+  if (info.hsAcquiredMinutes > 0) {
+    statuses.push(`HS acquises manuelles : ${formatDuration(info.hsAcquiredMinutes)}`);
+  }
   if (info.actual) {
     statuses.push(`Journée saisie : ${formatDuration(calculateEntry(info.actual, data.settings.dailyMinutes).workedMinutes)}`);
   }
@@ -387,10 +410,20 @@ function renderDayDetails() {
   elements.selectedDateLabel.textContent = formatFullDate(selectedDate);
   elements.selectedDayStatus.textContent = statuses.join(' • ');
   elements.selectedDaySchedule.textContent = proposedScheduleText(info);
-  elements.currentLeave.innerHTML = info.leaveEntry ? `<div class="leave-current-item">
-    <span><strong>${escapeHtml(leaveDescription(info.leaveEntry))}</strong></span>
-    <button type="button" data-remove-leave="${selectedDate}">Retirer</button>
-  </div>` : '';
+  const currentItems = [];
+  if (info.leaveEntry) {
+    currentItems.push(`<div class="leave-current-item">
+      <span><strong>${escapeHtml(leaveDescription(info.leaveEntry))}</strong></span>
+      <button type="button" data-remove-leave="${selectedDate}">Retirer</button>
+    </div>`);
+  }
+  if (info.hsAcquiredMinutes > 0) {
+    currentItems.push(`<div class="leave-current-item hs-acquired-item">
+      <span><strong>HS acquises : ${formatDuration(info.hsAcquiredMinutes)}</strong></span>
+      <button type="button" data-remove-hs-acquired="${selectedDate}">Retirer</button>
+    </div>`);
+  }
+  elements.currentLeave.innerHTML = currentItems.join('');
 }
 
 function renderAgenda() {
@@ -426,11 +459,12 @@ function renderAgenda() {
     if (date === today) {
       classes.push('today');
     }
-    const aria = `${formatDate(date)} : ${status}`;
+    const aria = `${formatDate(date)} : ${status}${info.hsAcquiredMinutes > 0 ? ` • HS acquises : ${formatDuration(info.hsAcquiredMinutes)}` : ''}`;
     return `<button type="button" class="${classes.join(' ')}" data-agenda-date="${date}" aria-label="${escapeHtml(aria)}" aria-pressed="${date === selectedDate}">
       <span class="day-number">${Number(date.slice(-2))}</span>
       ${label ? `<span class="day-status-label">${label}</span>` : ''}
       ${info.actual ? '<span class="entry-dot" aria-hidden="true"></span>' : ''}
+      ${info.hsAcquiredMinutes > 0 ? '<span class="hs-acquired-dot" aria-hidden="true">+</span>' : ''}
     </button>`;
   }).join('');
   renderDayDetails();
@@ -737,13 +771,23 @@ function handleAgendaClick(event) {
 }
 
 function updateLeaveTypeOptions() {
-  const hs = elements.leaveType.value === 'HS';
+  const acquired = elements.hsAcquired.checked;
+  const hs = acquired || elements.leaveType.value === 'HS';
   const current = elements.leaveUnit.value || 'full';
-  elements.leaveUnit.innerHTML = `<option value="full">Journée entière</option>${hs ? '<option value="am">Demi-journée matin</option><option value="pm">Demi-journée après-midi</option><option value="hours">Heures de congé</option>' : ''}`;
-  elements.leaveUnit.value = hs && ['full', 'am', 'pm', 'hours'].includes(current) ? current : 'full';
-  elements.leaveTypeHint.textContent = hs
-    ? 'HS : journée entière, demi-journée ou heures.'
-    : 'CA, CAS et RTT : journée entière uniquement.';
+  if (acquired) {
+    elements.leaveType.value = 'HS';
+    elements.leaveUnit.innerHTML = '<option value="hours">Heures acquises</option>';
+    elements.leaveUnit.value = 'hours';
+  } else {
+    elements.leaveUnit.innerHTML = `<option value="full">Journée entière</option>${hs ? '<option value="am">Demi-journée matin</option><option value="pm">Demi-journée après-midi</option><option value="hours">Heures de congé</option>' : ''}`;
+    elements.leaveUnit.value = hs && ['full', 'am', 'pm', 'hours'].includes(current) ? current : 'full';
+  }
+  elements.leaveType.disabled = acquired;
+  elements.leaveUnit.disabled = acquired;
+  elements.leaveTypeHint.textContent = acquired
+    ? 'HS acquises : saisissez les heures gagnées. Elles augmenteront le compteur.'
+    : hs ? 'HS : journée entière, demi-journée ou heures.' : 'CA, CAS et RTT : journée entière uniquement.';
+  elements.leaveSubmit.textContent = acquired ? 'Ajouter les HS acquises' : 'Ajouter ou remplacer le congé';
   toggleLeaveHours();
 }
 
@@ -753,8 +797,34 @@ function toggleLeaveHours() {
   elements.leaveHours.required = hours;
 }
 
+function handleHsAcquiredSubmit() {
+  const minutes = hoursToMinutes(elements.leaveHours.value);
+  if (minutes === null || minutes <= 0 || minutes > 1440) {
+    showError(elements.leaveError, 'Saisissez un nombre d’HS acquises supérieur à zéro et ne dépassant pas 24 h.');
+    return;
+  }
+  if (data.hsAcquired[selectedDate] && !window.confirm('Des HS acquises existent déjà à cette date. Voulez-vous les remplacer ?')) {
+    return;
+  }
+  const previousData = data;
+  data = { ...data, hsAcquired: { ...data.hsAcquired, [selectedDate]: minutes } };
+  if (!saveData()) {
+    data = previousData;
+    showError(elements.leaveError, 'Impossible d’enregistrer les HS acquises.');
+    return;
+  }
+  clearError(elements.leaveError);
+  elements.leaveHours.value = '';
+  renderAll();
+  showToast('HS acquises ajoutées au compteur.');
+}
+
 function handleLeaveSubmit(event) {
   event.preventDefault();
+  if (elements.hsAcquired.checked) {
+    handleHsAcquiredSubmit();
+    return;
+  }
   const type = elements.leaveType.value;
   const unit = elements.leaveUnit.value;
   if (!LEAVE_TYPES.includes(type) || !Object.hasOwn(UNIT_LABELS, unit)) {
@@ -800,6 +870,26 @@ function handleLeaveSubmit(event) {
 }
 
 function handleLeaveClick(event) {
+  const hsButton = event.target.closest('button[data-remove-hs-acquired]');
+  if (hsButton) {
+    const date = hsButton.dataset.removeHsAcquired;
+    if (!data.hsAcquired[date]) {
+      showToast('Aucune HS acquise à retirer pour cette date.');
+      return;
+    }
+    const previousData = data;
+    const hsAcquired = { ...data.hsAcquired };
+    delete hsAcquired[date];
+    data = { ...data, hsAcquired };
+    if (!saveData()) {
+      data = previousData;
+      showToast('Impossible de retirer les HS acquises.');
+      return;
+    }
+    renderAll();
+    showToast('HS acquises retirées.');
+    return;
+  }
   const button = event.target.closest('button[data-remove-leave]');
   if (!button) {
     return;
@@ -937,6 +1027,7 @@ function initialize() {
   elements.agendaGrid.addEventListener('click', handleAgendaClick);
   elements.dayDetails.addEventListener('click', handleLeaveClick);
   elements.leaveForm.addEventListener('submit', handleLeaveSubmit);
+  elements.hsAcquired.addEventListener('change', updateLeaveTypeOptions);
   elements.leaveType.addEventListener('change', updateLeaveTypeOptions);
   elements.leaveUnit.addEventListener('change', toggleLeaveHours);
   elements.previousMonth.addEventListener('click', () => changeMonth(-1));

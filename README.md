@@ -59,19 +59,25 @@ Les quotas annuels par défaut sont :
 - **CA : 25 jours par an**.
 - **CAS : 2 jours par an**.
 - **RTT : 16 jours par an**.
-- **HS : pas de quota fixe**, le solde étant calculé à partir des heures supplémentaires enregistrées.
+- **HS : pas de quota fixe**, le solde additionnant les HS calculées automatiquement et les HS saisies manuellement, puis retranchant les HS posées.
 
 La conversion par défaut est **1 journée de congé = 8 h**. Elle est modifiable dans les réglages, tout comme les quotas. Pour les HS, une demi-journée vaut la moitié de cette valeur. Les absences déjà enregistrées conservent leur durée historique si la conversion change ensuite.
 
 Pour une absence HS en heures, l’heure de fin proposée est réduite du nombre d’heures posées. Si le calcul est incompatible avec la pause ou la journée, l’application demande une saisie manuelle au lieu de produire un total incorrect.
 
+### HS acquises manuellement
+
+Pour ajouter des heures supplémentaires gagnées, cocher **HS acquises** dans le formulaire des congés, saisir le nombre d’heures puis toucher **Ajouter les HS acquises**. Le type et la durée sont alors verrouillés sur HS / heures.
+
+Cette case est différente du type **HS** utilisé pour une absence : une HS posée diminue le solde, tandis qu’une HS acquise l’augmente. Les HS manuelles s’ajoutent aux HS calculées automatiquement. Ne pas saisir manuellement des heures déjà comptées automatiquement. Une saisie manuelle peut être remplacée ou retirée depuis le détail du jour.
+
 Les compteurs fonctionnent ainsi :
 
 - **CA/CAS/RTT restants** = quota annuel converti en heures − absences de ce type posées pendant l’année affichée.
-- **HS restantes** = heures supplémentaires hebdomadaires acquises avec les journées enregistrées − HS posées pendant l’année affichée.
+- **HS restantes** = HS hebdomadaires calculées automatiquement + HS acquises saisies manuellement − HS posées pendant l’année affichée.
 - Un solde négatif est signalé en rouge.
 
-**Les horaires prévus dans l’agenda ne sont pas comptés dans les totaux.** Seules les journées réellement enregistrées avec le bouton **Enregistrer** alimentent les totaux, l’historique et les HS acquises.
+**Les horaires prévus dans l’agenda ne sont pas comptés dans les totaux.** Seules les journées réellement enregistrées avec le bouton **Enregistrer** alimentent les totaux, l’historique et les HS calculées automatiquement.
 
 ## Règles de calcul
 
