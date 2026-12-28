@@ -55,6 +55,13 @@
           <p id="selectedDaySchedule" class="selected-day-schedule"></p>
         </div>
         <form id="leaveForm" class="leave-form" novalidate>
+          <label class="checkbox-row hs-acquired-toggle" for="hsAcquired">
+            <input id="hsAcquired" type="checkbox">
+            <span>
+              <strong>HS acquises</strong>
+              <small>Ajouter manuellement des heures supplémentaires gagnées, sans les déduire du solde.</small>
+            </span>
+          </label>
           <div class="form-grid">
             <div class="field">
               <label for="leaveType">Type de congé</label>
@@ -81,7 +88,7 @@
           </div>
           <p id="leaveTypeHint" class="settings-help"></p>
           <p id="leaveError" class="form-error" role="alert" hidden></p>
-          <button class="button secondary-button leave-submit" type="submit">Ajouter ou remplacer le congé</button>
+          <button id="leaveSubmit" class="button secondary-button leave-submit" type="submit">Ajouter ou remplacer le congé</button>
         </form>
         <div id="currentLeave" class="current-leave"></div>
       </div>

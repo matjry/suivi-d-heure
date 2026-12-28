@@ -1022,6 +1022,26 @@ button.agenda-day {
   }
 }
 
+.hs-acquired-toggle {
+  margin-bottom: 14px;
+  background: #e8f1ff;
+}
+
+.hs-acquired-item {
+  color: var(--primary);
+  background: #e8f1ff;
+  border-color: #9bb8df;
+}
+
+.hs-acquired-dot {
+  position: absolute;
+  top: 4px;
+  left: 5px;
+  color: var(--success);
+  font-size: 0.75rem;
+  font-weight: 900;
+}
+
 @media (max-width: 390px) {
   .summary-grid {
     grid-template-columns: 1fr;

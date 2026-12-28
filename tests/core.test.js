@@ -84,18 +84,28 @@ test('validateEntry contrôle la cohérence des horaires et de la pause', () => 
   assert.match(validateEntry(lunchEntry('2026-06-15', '08:00', '17:00', '07:00', '08:30')).join(' '), /comprise/);
 });
 
-test('calculateEntry déduit la pause et calcule le dépassement journalier', () => {
+test('calculateEntry déduit la pause et calcule le dépassement avec une journée contractuelle de 8 h', () => {
   assert.deepEqual(calculateEntry(lunchEntry('2026-06-15')), {
     pauseMinutes: 60,
     workedMinutes: 480,
-    overtimeMinutes: 60
+    overtimeMinutes: 0
   });
   assert.deepEqual(calculateEntry(continuousEntry('2026-06-15', '08:00', '16:30')), {
     pauseMinutes: 0,
     workedMinutes: 510,
-    overtimeMinutes: 90
+    overtimeMinutes: 30
   });
   assert.equal(calculateEntry(continuousEntry('2026-06-15', '08:00', '12:00')).overtimeMinutes, 0);
+});
+
+test('une journée continue de 08:00 à 18:00 produit 2 h de dépassement et non 3 h', () => {
+  const continuous = calculateEntry(continuousEntry('2026-06-15', '08:00', '18:00'));
+  const withLunch = calculateEntry(lunchEntry('2026-06-15', '08:00', '18:00', '12:00', '14:00'));
+
+  assert.equal(continuous.workedMinutes, 600);
+  assert.equal(continuous.overtimeMinutes, 120);
+  assert.equal(withLunch.workedMinutes, 480);
+  assert.equal(withLunch.overtimeMinutes, 0);
 });
 
 test('summarizeEntries calcule la semaine glissante et le mois sans mélanger les semaines', () => {
@@ -132,6 +142,6 @@ test('createCsv produit un export lisible avec les durées en minutes', () => {
 
   assert.equal(lines.length, 3);
   assert.match(lines[0], /Date;Arrivée;Départ/);
-  assert.equal(lines[1], '2026-06-15;08:00;17:00;oui;;;0;540;120');
-  assert.equal(lines[2], '2026-06-16;08:00;17:00;non;12:00;13:00;60;480;60');
+  assert.equal(lines[1], '2026-06-15;08:00;17:00;oui;;;0;540;60');
+  assert.equal(lines[2], '2026-06-16;08:00;17:00;non;12:00;13:00;60;480;0');
 });

@@ -20,4 +20,7 @@ test('l’aperçu PDF contient trois pages avec l’agenda et les horaires perso
   assert.ok(content.includes('CA 25 j'));
   assert.ok(content.includes('CAS 2 j'));
   assert.ok(content.includes('RTT 16 j'));
+  assert.ok(content.includes('Base quotidienne : 8 h'));
+  assert.ok(content.includes('8 h/jour'));
+  assert.ok(!content.includes('+1 h 00 de dépassement'));
 });
