@@ -1,10 +1,10 @@
-const CACHE_NAME = 'mes-heures-v12';
+const CACHE_NAME = 'mes-heures-v13';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css',
-  './core.js',
-  './app.js',
+  './styles.css?v=13',
+  './core.js?v=13',
+  './app.js?v=13',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png'
@@ -36,10 +36,6 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith((async () => {
-    const cached = await caches.match(event.request);
-    if (cached) {
-      return cached;
-    }
     try {
       const response = await fetch(event.request);
       if (response.ok) {
@@ -48,6 +44,10 @@ self.addEventListener('fetch', (event) => {
       }
       return response;
     } catch (error) {
+      const cached = await caches.match(event.request);
+      if (cached) {
+        return cached;
+      }
       if (event.request.mode === 'navigate') {
         const fallback = await caches.match('./index.html');
         if (fallback) {

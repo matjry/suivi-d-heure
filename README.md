@@ -122,6 +122,8 @@ npm test
 npm run check
 ```
 
+À chaque nouvelle version, incrémenter `CACHE_NAME` dans `sw.js`, les paramètres `?v=` des ressources dans `index.html` et `app.js`, ainsi que le numéro affiché dans le pied de page. En ligne, les ressources sont rechargées depuis le serveur ; hors ligne, la dernière copie en cache est utilisée.
+
 Pour un essai local sur une machine de développement :
 
 ```bash
