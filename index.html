@@ -75,8 +75,8 @@
               </select>
             </div>
             <div id="leaveHoursField" class="field full-width" hidden>
-              <label for="leaveHours">Nombre d’heures</label>
-              <input id="leaveHours" type="number" min="0.25" max="24" step="0.25" inputmode="decimal">
+              <label for="leaveHours">Durée (HH:MM)</label>
+              <input id="leaveHours" type="text" inputmode="text" placeholder="02:00" autocomplete="off">
             </div>
           </div>
           <p id="leaveTypeHint" class="settings-help"></p>
@@ -201,14 +201,14 @@
       <form id="settingsForm" class="settings-form" novalidate>
         <div class="form-grid">
           <div class="field">
-            <label for="dailyHours">Contrat par jour (heures)</label>
-            <input id="dailyHours" type="number" min="0" max="24" step="0.25" inputmode="decimal" required>
-            <small>Exemple : 7,5 pour 7 h 30.</small>
+            <label for="dailyHours">Contrat par jour (HH:MM)</label>
+            <input id="dailyHours" type="text" inputmode="text" placeholder="08:00" autocomplete="off" required>
+            <small>Exemple : 07:30 pour 7 h 30.</small>
           </div>
           <div class="field">
-            <label for="weeklyHours">Contrat par semaine (heures)</label>
-            <input id="weeklyHours" type="number" min="0" step="0.25" inputmode="decimal" required>
-            <small>Exemple : 39 pour 39 h.</small>
+            <label for="weeklyHours">Contrat par semaine (HH:MM)</label>
+            <input id="weeklyHours" type="text" inputmode="text" placeholder="39:00" autocomplete="off" required>
+            <small>Exemple : 39:00 pour 39 h.</small>
           </div>
         </div>
         <div class="settings-schedule">
@@ -239,8 +239,8 @@
         <div class="settings-schedule">
           <div class="form-grid">
             <div class="field full-width">
-              <label for="leaveDayHours">Valeur d’une journée de congé (heures)</label>
-              <input id="leaveDayHours" type="number" min="0.25" max="24" step="0.25" inputmode="decimal" required>
+              <label for="leaveDayHours">Valeur d’une journée de congé (HH:MM)</label>
+              <input id="leaveDayHours" type="text" inputmode="text" placeholder="08:00" autocomplete="off" required>
               <small>Utilisée pour convertir les journées, demi-journées et heures dans les compteurs.</small>
             </div>
             <div class="field">
@@ -256,9 +256,9 @@
               <input id="quotaRTT" type="number" min="0" max="365" step="0.5" inputmode="decimal" required>
             </div>
             <div class="field">
-              <label for="initialHS">HS déjà acquises (heures)</label>
-              <input id="initialHS" type="number" min="0" step="0.25" inputmode="decimal">
-              <small>Solde initial pour <span id="initialHSYear"></span>, ajouté au compteur HS.</small>
+              <label for="initialHS">HS déjà acquises (HH:MM)</label>
+              <input id="initialHS" type="text" inputmode="text" placeholder="202:06" autocomplete="off">
+              <small>Solde initial pour <span id="initialHSYear"></span>, ajouté au compteur HS. Exemple : 202:06 pour 202 h 06.</small>
             </div>
           </div>
           <p class="settings-help">HS = calculées à l’enregistrement + solde initial − HS posées. Repos et fériés : 150 % des heures travaillées.</p>

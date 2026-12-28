@@ -19,6 +19,7 @@ Cet aperçu utilise des données fictives pour illustrer l’interface. Il ne s�
 - Alternance automatique de deux semaines types et préremplissage du formulaire.
 - Jours fériés français de métropole calculés automatiquement, option désactivable.
 - Saisie de l’heure d’arrivée et de départ, pause du midi ou journée continue.
+- Saisie des durées au format **HH:MM**, avec conservation de la compatibilité avec les anciennes valeurs décimales.
 - Modification et suppression des journées enregistrées.
 - Totaux pour la semaine du lundi au dimanche et pour le mois.
 - HS calculées dès l’enregistrement : dépassement journalier, dépassement hebdomadaire, ou heures majorées à 150 % les jours de repos et fériés.
@@ -50,7 +51,7 @@ Les jours fériés français de métropole sont calculés, y compris le lundi de
 Pour ajouter une absence, toucher un jour dans l’agenda, puis choisir :
 
 - **Le type** : CA, CAS, HS ou RTT.
-- **La durée** : journée entière pour CA/CAS/RTT ; journée entière, demi-journée matin/après-midi ou nombre d’heures pour HS uniquement.
+- **La durée** : journée entière pour CA/CAS/RTT ; journée entière, demi-journée matin/après-midi ou durée au format **HH:MM** pour HS uniquement.
 
 Une seule absence est enregistrée par date. En ajouter une nouvelle sur un jour déjà concerné propose de remplacer la précédente. Les anciennes journées entières sont migrées en CA ; les anciennes demi-journées ou heures sont migrées en HS pour respecter cette règle.
 
@@ -86,9 +87,15 @@ Les durées contractuelles par défaut sont de **8 h par jour** et **39 h par se
 
 Ainsi, une journée continue de **08:00 à 18:00** compte 10 h travaillées et alimente immédiatement le compteur de **2 h de HS**. Une journée 08:00–18:00 avec pause 12:00–14:00 compte 8 h et ne produit aucun dépassement journalier. Le dépassement hebdomadaire reste calculé à partir du contrat de 39 h, sans additionner deux fois les HS journalières. Les anciennes données utilisant l’ancien défaut de 7 h sont migrées une fois vers 8 h ; un choix modifié ensuite dans les réglages est préservé.
 
+## Saisie des durées
+
+Les champs de durée utilisent le format **HH:MM** : `08:00` pour 8 h, `07:30` pour 7 h 30 et `202:06` pour 202 h 06. Les heures peuvent dépasser 24 dans le contrat hebdomadaire et le solde initial HS. Les minutes doivent être comprises entre `00` et `59`.
+
+Les anciennes saisies décimales comme `7,5` ou `202.1` restent acceptées. Les quotas CA/CAS/RTT restent exprimés en jours.
+
 ## Utilisation
 
-1. Ouvrir **Réglages des horaires** pour vérifier le contrat de 39 h, la semaine A de référence, la conversion des congés, les quotas et, si nécessaire, le solde initial HS de l’année.
+1. Ouvrir **Réglages des horaires** pour vérifier le contrat de **39:00**, la semaine A de référence, la conversion des congés, les quotas et, si nécessaire, le solde initial HS de l’année.
 2. Dans l’agenda, toucher un jour pour afficher son horaire prévu ou ajouter une absence.
 3. Vérifier les heures préremplies dans le formulaire, les modifier si nécessaire, puis toucher **Enregistrer**.
 4. Consulter les compteurs, les totaux et l’historique. Utiliser **Exporter CSV** pour obtenir une copie des journées travaillées saisies.

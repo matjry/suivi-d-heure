@@ -68,7 +68,7 @@ test('une ancienne demi-journée est migrée en HS avec le bon horaire et le bon
 
   assert.equal(elements.get('startTime').value, '14:00');
   assert.equal(elements.get('endTime').value, '18:00');
-  assert.equal(elements.get('dailyHours').value, '8');
+  assert.equal(elements.get('dailyHours').value, '08:00');
   assert.match(elements.get('currentLeave').innerHTML, /HS — demi-journée le matin/);
   assert.match(elements.get('balancesGrid').innerHTML, /-4 h 00/);
   assert.equal(elements.get('quotaCA').value, '25');
@@ -81,7 +81,7 @@ test('les anciennes HS manuelles deviennent un solde initial annuel sans doublon
   elements.get('entryDate').listeners.input();
 
   assert.equal(elements.get('initialHSYear').textContent, '2025');
-  assert.equal(elements.get('initialHS').value, '1');
+  assert.equal(elements.get('initialHS').value, '01:00');
   assert.match(elements.get('balancesGrid').innerHTML, /\+1 h 00/);
   assert.match(elements.get('balancesGrid').innerHTML, /0 h 00 calculées \+ 1 h 00 initiales/);
 

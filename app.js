@@ -3,6 +3,7 @@ import {
   calculateEntry,
   createCsv,
   formatDuration,
+  formatDurationInput,
   formatSignedDuration,
   getAcquiredOvertime,
   getEntryHsMinutes,
@@ -560,12 +561,12 @@ function renderAll() {
 }
 
 function renderSettings() {
-  elements.dailyHours.value = String(data.settings.dailyMinutes / 60);
-  elements.weeklyHours.value = String(data.settings.weeklyMinutes / 60);
+  elements.dailyHours.value = formatDurationInput(data.settings.dailyMinutes);
+  elements.weeklyHours.value = formatDurationInput(data.settings.weeklyMinutes);
   elements.scheduleEnabled.checked = data.settings.scheduleEnabled;
   elements.referenceWeek.value = data.settings.referenceWeek;
   elements.frenchHolidays.checked = data.settings.frenchHolidays;
-  elements.leaveDayHours.value = String(data.settings.leaveDayMinutes / 60);
+  elements.leaveDayHours.value = formatDurationInput(data.settings.leaveDayMinutes);
   elements.quotaCA.value = String(data.settings.quotas.CA);
   elements.quotaCAS.value = String(data.settings.quotas.CAS);
   elements.quotaRTT.value = String(data.settings.quotas.RTT);
@@ -574,7 +575,7 @@ function renderSettings() {
 
 function updateInitialHsField() {
   elements.initialHSYear.textContent = balanceYear;
-  elements.initialHS.value = String((data.settings.hsOpeningByYear[balanceYear] || 0) / 60);
+  elements.initialHS.value = formatDurationInput(data.settings.hsOpeningByYear[balanceYear] || 0);
 }
 
 function toggleLunchFields() {
@@ -838,7 +839,7 @@ function handleLeaveSubmit(event) {
   if (unit === 'hours') {
     minutes = hoursToMinutes(elements.leaveHours.value);
     if (minutes === null || minutes <= 0 || minutes > 1440) {
-      showError(elements.leaveError, 'Saisissez un nombre d’heures supérieur à zéro et ne dépassant pas 24.');
+      showError(elements.leaveError, 'Saisissez une durée valide au format HH:MM, supérieure à zéro et ne dépassant pas 24:00.');
       return;
     }
   }
@@ -909,11 +910,11 @@ function handleSettingsSubmit(event) {
     RTT: quotaValue(elements.quotaRTT.value, null)
   };
   if (dailyMinutes === null || dailyMinutes <= 0 || dailyMinutes > 1440) {
-    showError(elements.settingsError, 'Saisissez une durée quotidienne supérieure à zéro et ne dépassant pas 24 heures.');
+    showError(elements.settingsError, 'Saisissez une durée quotidienne valide au format HH:MM, supérieure à zéro et ne dépassant pas 24:00.');
     return;
   }
   if (weeklyMinutes === null || weeklyMinutes <= 0) {
-    showError(elements.settingsError, 'Saisissez une durée hebdomadaire supérieure à zéro.');
+    showError(elements.settingsError, 'Saisissez une durée hebdomadaire valide au format HH:MM, supérieure à zéro.');
     return;
   }
   if (scheduleEnabled && !isDateKey(referenceWeek)) {
@@ -921,7 +922,7 @@ function handleSettingsSubmit(event) {
     return;
   }
   if (leaveDayMinutes === null || leaveDayMinutes <= 0 || leaveDayMinutes > 1440) {
-    showError(elements.settingsError, 'Saisissez une valeur valide pour la journée de congé.');
+    showError(elements.settingsError, 'Saisissez une valeur valide au format HH:MM pour la journée de congé.');
     return;
   }
   if (Object.values(quotas).some((value) => value === null)) {
@@ -929,7 +930,7 @@ function handleSettingsSubmit(event) {
     return;
   }
   if (initialHSMinutes === null) {
-    showError(elements.settingsError, 'Saisissez un solde initial HS valide, supérieur ou égal à zéro.');
+    showError(elements.settingsError, 'Saisissez un solde initial HS valide au format HH:MM, supérieur ou égal à zéro.');
     return;
   }
 

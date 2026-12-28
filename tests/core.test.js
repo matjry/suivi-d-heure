@@ -6,6 +6,7 @@ import {
   calculateEntry,
   createCsv,
   formatDuration,
+  formatDurationInput,
   formatSignedDuration,
   getWeekStart,
   hoursToMinutes,
@@ -62,15 +63,22 @@ test('formatDuration affiche les durées positives, nulles et signées', () => {
   assert.equal(formatDuration(-90), '-1 h 30');
   assert.equal(formatSignedDuration(90), '+1 h 30');
   assert.equal(formatSignedDuration(0), '0 h 00');
+  assert.equal(formatDurationInput(480), '08:00');
+  assert.equal(formatDurationInput(12126), '202:06');
 });
 
-test('hoursToMinutes accepte les décimales avec virgule', () => {
+test('hoursToMinutes accepte les formats décimaux et HH:MM', () => {
   assert.equal(hoursToMinutes('7,5'), 450);
   assert.equal(hoursToMinutes('35'), 2100);
-  assert.equal(hoursToMinutes(''), null);
-  assert.equal(hoursToMinutes('-1'), null);
   assert.equal(hoursToMinutes('169'), 10140);
   assert.equal(hoursToMinutes('200'), 12000);
+  assert.equal(hoursToMinutes('08:00'), 480);
+  assert.equal(hoursToMinutes('00:30'), 30);
+  assert.equal(hoursToMinutes('202:06'), 12126);
+  assert.equal(hoursToMinutes('202:60'), null);
+  assert.equal(hoursToMinutes('202:6'), null);
+  assert.equal(hoursToMinutes(''), null);
+  assert.equal(hoursToMinutes('-1'), null);
 });
 
 test('validateEntry impose une pause pour une journée non continue', () => {
