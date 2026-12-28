@@ -80,7 +80,9 @@ Les compteurs fonctionnent ainsi :
 - **Heures supplémentaires hebdomadaires** = total travaillé du lundi au dimanche − contrat hebdomadaire, uniquement lorsque le résultat est positif.
 - Le total mensuel additionne les temps travaillés et affiche séparément la somme des dépassements journaliers.
 
-Les durées contractuelles par défaut sont de **7 h par jour** et **39 h par semaine**. Le contrat quotidien reste indépendant et modifiable. Les contrats ne sont pas déduits automatiquement des semaines types.
+Les durées contractuelles par défaut sont de **8 h par jour** et **39 h par semaine**. Le contrat quotidien reste indépendant et modifiable. Les contrats ne sont pas déduits automatiquement des semaines types.
+
+Ainsi, une journée continue de **08:00 à 18:00** compte 10 h travaillées et produit **2 h de dépassement journalier**. Une journée 08:00–18:00 avec pause 12:00–14:00 compte 8 h et ne produit aucun dépassement. Les HS hebdomadaires restent calculées séparément à partir du contrat de 39 h. Les anciennes données utilisant l’ancien défaut de 7 h sont migrées une fois vers 8 h ; un choix modifié ensuite dans les réglages est préservé.
 
 ## Utilisation
 

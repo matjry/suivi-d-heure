@@ -86,7 +86,7 @@ const removeCurrentLeave = () => {
 
 test('l’application démarre avec 39 h et les quotas CA/CAS/RTT', () => {
   assert.match(elements.get('entryDate').value, /^\d{4}-\d{2}-\d{2}$/);
-  assert.equal(elements.get('dailyHours').value, '7');
+  assert.equal(elements.get('dailyHours').value, '8');
   assert.equal(elements.get('weeklyHours').value, '39');
   assert.equal(elements.get('leaveDayHours').value, '8');
   assert.equal(elements.get('quotaCA').value, '25');
@@ -255,5 +255,19 @@ test('les compteurs CA/CAS/RTT déduisent les absences de leurs quotas', (contex
   removeCurrentLeave();
   select('2026-05-18');
   removeCurrentLeave();
+  context.mock.timers.tick(3200);
+});
+
+test('une journée continue de 08:00 à 18:00 affiche 2 h de dépassement dans l’historique', (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  select('2026-06-15');
+  elements.get('startTime').value = '08:00';
+  elements.get('endTime').value = '18:00';
+  elements.get('continuousDay').checked = true;
+  elements.get('continuousDay').listeners.change();
+  elements.get('entryForm').listeners.submit({ preventDefault: () => {} });
+
+  assert.match(elements.get('historyList').innerHTML, /\+2 h 00 de dépassement/);
+  assert.doesNotMatch(elements.get('historyList').innerHTML, /\+3 h 00/);
   context.mock.timers.tick(3200);
 });

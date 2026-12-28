@@ -27,6 +27,7 @@ const UNIT_LABELS = {
 };
 const DEFAULT_LEAVE_DAY_MINUTES = 480;
 const DEFAULT_QUOTAS = Object.freeze({ CA: 25, CAS: 2, RTT: 16 });
+const CONTRACT_VERSION = 2;
 const byId = (id) => document.getElementById(id);
 const elements = {
   entryForm: byId('entryForm'),
@@ -105,7 +106,8 @@ function freshData() {
       referenceWeek: getWeekStart(today),
       frenchHolidays: true,
       leaveDayMinutes: DEFAULT_LEAVE_DAY_MINUTES,
-      quotas: { ...DEFAULT_QUOTAS }
+      quotas: { ...DEFAULT_QUOTAS },
+      contractVersion: CONTRACT_VERSION
     },
     entries: {},
     leaves: {}
@@ -119,7 +121,14 @@ function loadData() {
     if (!parsed || typeof parsed !== 'object') {
       return defaults;
     }
-    const dailyMinutes = Number(parsed.settings?.dailyMinutes);
+    const storedDailyMinutes = Number(parsed.settings?.dailyMinutes);
+    const storedContractVersion = Number(parsed.settings?.contractVersion) || 1;
+    const dailyMinutes = Number.isFinite(storedDailyMinutes) && storedDailyMinutes >= 0
+      ? storedDailyMinutes
+      : DEFAULT_SETTINGS.dailyMinutes;
+    const migratedDailyMinutes = storedContractVersion < CONTRACT_VERSION && dailyMinutes === 420
+      ? DEFAULT_SETTINGS.dailyMinutes
+      : dailyMinutes;
     const weeklyMinutes = Number(parsed.settings?.weeklyMinutes);
     const storedLeaveDay = Number(parsed.settings?.leaveDayMinutes);
     const leaveDayMinutes = Number.isFinite(storedLeaveDay) && storedLeaveDay > 0 && storedLeaveDay <= 1440
@@ -131,8 +140,9 @@ function loadData() {
     ]));
     return {
       settings: {
-        dailyMinutes: Number.isFinite(dailyMinutes) && dailyMinutes >= 0 ? dailyMinutes : DEFAULT_SETTINGS.dailyMinutes,
+        dailyMinutes: migratedDailyMinutes,
         weeklyMinutes: Number.isFinite(weeklyMinutes) && weeklyMinutes >= 0 ? weeklyMinutes : DEFAULT_SETTINGS.weeklyMinutes,
+        contractVersion: CONTRACT_VERSION,
         scheduleEnabled: typeof parsed.settings?.scheduleEnabled === 'boolean' ? parsed.settings.scheduleEnabled : defaults.settings.scheduleEnabled,
         referenceWeek: isDateKey(parsed.settings?.referenceWeek) ? parsed.settings.referenceWeek : defaults.settings.referenceWeek,
         frenchHolidays: typeof parsed.settings?.frenchHolidays === 'boolean' ? parsed.settings.frenchHolidays : defaults.settings.frenchHolidays,

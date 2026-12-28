@@ -18,7 +18,8 @@ const entriesForWeek = (start) => Array.from({ length: 7 }, (_, index) => {
   return getSchedule(date, scheduleSettings).entry;
 }).filter(Boolean);
 
-test('le contrat hebdomadaire par défaut est de 39 h', () => {
+test('les contrats par défaut sont de 8 h par jour et 39 h par semaine', () => {
+  assert.equal(DEFAULT_SETTINGS.dailyMinutes, 480);
   assert.equal(DEFAULT_SETTINGS.weeklyMinutes, 2340);
 });
 

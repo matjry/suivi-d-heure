@@ -1,5 +1,5 @@
 export const DEFAULT_SETTINGS = Object.freeze({
-  dailyMinutes: 420,
+  dailyMinutes: 480,
   weeklyMinutes: 2340
 });
 
