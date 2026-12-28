@@ -927,8 +927,8 @@ function handleSettingsSubmit(event) {
     showError(elements.settingsError, 'Saisissez des quotas annuels valides pour CA, CAS et RTT.');
     return;
   }
-  if (initialHSMinutes === null || initialHSMinutes < 0 || initialHSMinutes > 10080) {
-    showError(elements.settingsError, 'Saisissez un solde initial HS valide, entre 0 et 168 heures.');
+  if (initialHSMinutes === null) {
+    showError(elements.settingsError, 'Saisissez un solde initial HS valide, supérieur ou égal à zéro.');
     return;
   }
 

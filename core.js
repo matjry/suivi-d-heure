@@ -176,7 +176,7 @@ export function hoursToMinutes(value) {
     return null;
   }
   const hours = Number(text.replace(',', '.'));
-  if (!Number.isFinite(hours) || hours < 0 || hours > 168) {
+  if (!Number.isFinite(hours) || hours < 0) {
     return null;
   }
   return Math.round(hours * 60);
