@@ -86,9 +86,10 @@ const removeCurrentLeave = () => {
 
 test('l’application démarre avec 39 h et les quotas CA/CAS/RTT', () => {
   assert.match(elements.get('entryDate').value, /^\d{4}-\d{2}-\d{2}$/);
-  assert.equal(elements.get('dailyHours').value, '8');
-  assert.equal(elements.get('weeklyHours').value, '39');
-  assert.equal(elements.get('leaveDayHours').value, '8');
+  assert.equal(elements.get('dailyHours').value, '08:00');
+  assert.equal(elements.get('weeklyHours').value, '39:00');
+  assert.equal(elements.get('leaveDayHours').value, '08:00');
+  assert.equal(elements.get('initialHS').value, '00:00');
   assert.equal(elements.get('quotaCA').value, '25');
   assert.equal(elements.get('quotaCAS').value, '2');
   assert.equal(elements.get('quotaRTT').value, '16');
@@ -219,7 +220,7 @@ test('CA/CAS/RTT refusent les demi-journées et les heures, contrairement aux HS
 test('les heures de congé HS réduisent la fin proposée et le solde HS', (context) => {
   context.mock.timers.enable({ apis: ['setTimeout'] });
   select('2026-05-18');
-  submitLeave('HS', 'hours', '2');
+  submitLeave('HS', 'hours', '02:00');
 
   assert.equal(elements.get('startTime').value, '08:00');
   assert.equal(elements.get('endTime').value, '16:00');
@@ -275,22 +276,22 @@ test('une journée continue de 08:00 à 18:00 affiche et compte immédiatement 2
   context.mock.timers.tick(3200);
 });
 
-test('le solde initial HS et le contrat hebdomadaire acceptent plus de 168 h', (context) => {
+test('les durées HH:MM acceptent 202:06 et les valeurs supérieures à 168 h', (context) => {
   context.mock.timers.enable({ apis: ['setTimeout'] });
   select('2026-06-15');
-  assert.doesNotMatch(html, /<input id="initialHS"[^>]*\smax=/);
-  assert.doesNotMatch(html, /<input id="weeklyHours"[^>]*\smax=/);
-  elements.get('initialHS').value = '200';
-  elements.get('weeklyHours').value = '200';
+  assert.match(html, /<input id="initialHS" type="text"/);
+  assert.match(html, /<input id="weeklyHours" type="text"/);
+  elements.get('initialHS').value = '202:06';
+  elements.get('weeklyHours').value = '200:00';
   elements.get('settingsForm').listeners.submit({ preventDefault: () => {} });
 
-  assert.equal(JSON.parse(stored).settings.hsOpeningByYear['2026'], 12000);
+  assert.equal(JSON.parse(stored).settings.hsOpeningByYear['2026'], 12126);
   assert.equal(JSON.parse(stored).settings.weeklyMinutes, 12000);
-  assert.match(elements.get('balancesGrid').innerHTML, /\+202 h 00/);
-  assert.match(elements.get('balancesGrid').innerHTML, /2 h 00 calculées \+ 200 h 00 initiales/);
+  assert.match(elements.get('balancesGrid').innerHTML, /\+204 h 06/);
+  assert.match(elements.get('balancesGrid').innerHTML, /2 h 00 calculées \+ 202 h 06 initiales/);
 
-  elements.get('initialHS').value = '0';
-  elements.get('weeklyHours').value = '39';
+  elements.get('initialHS').value = '00:00';
+  elements.get('weeklyHours').value = '39:00';
   elements.get('settingsForm').listeners.submit({ preventDefault: () => {} });
   assert.equal(JSON.parse(stored).settings.hsOpeningByYear['2026'], 0);
   assert.equal(JSON.parse(stored).settings.weeklyMinutes, 2340);

@@ -170,8 +170,20 @@ export function formatSignedDuration(minutes) {
   return rounded > 0 ? `+${formatDuration(rounded)}` : formatDuration(rounded);
 }
 
+export function formatDurationInput(minutes) {
+  const rounded = Math.max(0, Math.round(Number(minutes) || 0));
+  const hours = Math.floor(rounded / 60);
+  const remainder = rounded % 60;
+  return `${String(hours).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`;
+}
+
 export function hoursToMinutes(value) {
   const text = String(value ?? '').trim();
+  const duration = /^(\d+):([0-5]\d)$/.exec(text);
+  if (duration) {
+    const minutes = Number(duration[1]) * 60 + Number(duration[2]);
+    return Number.isSafeInteger(minutes) ? minutes : null;
+  }
   if (!/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(text)) {
     return null;
   }
@@ -179,7 +191,8 @@ export function hoursToMinutes(value) {
   if (!Number.isFinite(hours) || hours < 0) {
     return null;
   }
-  return Math.round(hours * 60);
+  const minutes = Math.round(hours * 60);
+  return Number.isSafeInteger(minutes) ? minutes : null;
 }
 
 export function validateEntry(entry = {}) {
