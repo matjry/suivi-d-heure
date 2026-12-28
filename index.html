@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#174ea6">
+  <meta name="description" content="Suivi simple des horaires de travail, des pauses et des heures supplémentaires.">
+  <title>Mes heures</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-content">
+      <div class="brand">
+        <img src="./icons/icon-192.png" alt="" width="52" height="52">
+        <div>
+          <h1>Mes heures</h1>
+          <p>Mon temps de travail, simplement.</p>
+        </div>
+      </div>
+      <button id="installButton" class="button header-button" type="button" hidden>Installer</button>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section aria-labelledby="overviewTitle">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Aperçu</p>
+          <h2 id="overviewTitle">Mes totaux</h2>
+        </div>
+        <span id="networkStatus" class="network-status">En ligne</span>
+      </div>
+      <p id="summaryReference" class="section-description"></p>
+      <div class="summary-grid">
+        <article class="card summary-card">
+          <h3 id="summaryWeekTitle">Semaine</h3>
+          <p id="summaryWeekTotal" class="summary-value">0 h 00</p>
+          <p id="summaryWeekContract" class="summary-detail">Objectif : 35 h 00</p>
+          <p id="summaryWeekOvertime" class="summary-extra">0 h 00 d’heures supplémentaires</p>
+        </article>
+        <article class="card summary-card">
+          <h3 id="summaryMonthTitle">Mois</h3>
+          <p id="summaryMonthTotal" class="summary-value">0 h 00</p>
+          <p class="summary-detail">Total des journées saisies</p>
+          <p id="summaryMonthOvertime" class="summary-extra">0 h 00 de dépassement journalier</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="card form-card" aria-labelledby="entryTitle">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Saisie</p>
+          <h2 id="entryTitle">Enregistrer une journée</h2>
+        </div>
+      </div>
+      <form id="entryForm" novalidate>
+        <div class="form-grid">
+          <div class="field full-width">
+            <label for="entryDate">Date</label>
+            <input id="entryDate" name="date" type="date" required>
+          </div>
+          <div class="field">
+            <label for="startTime">Heure d’arrivée</label>
+            <input id="startTime" name="start" type="time" required>
+          </div>
+          <div class="field">
+            <label for="endTime">Heure de départ</label>
+            <input id="endTime" name="end" type="time" required>
+          </div>
+          <label class="checkbox-row full-width" for="continuousDay">
+            <input id="continuousDay" name="continuous" type="checkbox">
+            <span>
+              <strong>Journée continue</strong>
+              <small>Je n’ai pas pris de pause du midi.</small>
+            </span>
+          </label>
+          <fieldset id="lunchFields" class="full-width lunch-fields">
+            <legend>Pause du midi</legend>
+            <div class="form-grid">
+              <div class="field">
+                <label for="lunchStart">Début de pause</label>
+                <input id="lunchStart" name="lunchStart" type="time">
+              </div>
+              <div class="field">
+                <label for="lunchEnd">Fin de pause</label>
+                <input id="lunchEnd" name="lunchEnd" type="time">
+              </div>
+            </div>
+          </fieldset>
+        </div>
+        <p id="formError" class="form-error" role="alert" hidden></p>
+        <div class="form-actions">
+          <button id="submitButton" class="button primary-button" type="submit">Enregistrer</button>
+          <button id="cancelEdit" class="button secondary-button" type="button" hidden>Annuler</button>
+        </div>
+      </form>
+    </section>
+
+    <section aria-labelledby="historyTitle">
+      <div class="section-heading history-heading">
+        <div>
+          <p class="eyebrow">Historique</p>
+          <h2 id="historyTitle">Mes journées</h2>
+        </div>
+        <button id="exportButton" class="button secondary-button compact-button" type="button">Exporter CSV</button>
+      </div>
+      <p id="historyCount" class="section-description"></p>
+      <div id="emptyHistory" class="card empty-state">
+        <strong>Aucune journée enregistrée</strong>
+        <p>Utilisez le formulaire ci-dessus pour ajouter votre première journée.</p>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </section>
+
+    <details class="card settings-card">
+      <summary>
+        <span>
+          <strong>Réglages des horaires</strong>
+          <small>Définissez vos durées contractuelles.</small>
+        </span>
+      </summary>
+      <form id="settingsForm" class="settings-form" novalidate>
+        <div class="form-grid">
+          <div class="field">
+            <label for="dailyHours">Contrat par jour (heures)</label>
+            <input id="dailyHours" type="number" min="0" max="24" step="0.25" inputmode="decimal" required>
+            <small>Exemple : 7,5 pour 7 h 30.</small>
+          </div>
+          <div class="field">
+            <label for="weeklyHours">Contrat par semaine (heures)</label>
+            <input id="weeklyHours" type="number" min="0" max="168" step="0.25" inputmode="decimal" required>
+            <small>Exemple : 35 pour 35 h.</small>
+          </div>
+        </div>
+        <p id="settingsError" class="form-error" role="alert" hidden></p>
+        <button class="button secondary-button" type="submit">Enregistrer les réglages</button>
+      </form>
+    </details>
+
+    <details class="card install-help">
+      <summary>
+        <span>
+          <strong>Installer sur mon téléphone</strong>
+          <small>Ajouter l’application à l’écran d’accueil Android.</small>
+        </span>
+      </summary>
+      <ol>
+        <li>Ouvrez cette adresse dans Chrome sur votre Samsung.</li>
+        <li>Ouvrez le menu ⋮ puis choisissez <strong>Ajouter à l’écran d’accueil</strong>.</li>
+        <li>Confirmez avec <strong>Installer</strong> ou <strong>Ajouter</strong>.</li>
+      </ol>
+      <p>L’application pourra ensuite être ouverte comme une application classique et fonctionnera hors ligne.</p>
+    </details>
+  </main>
+
+  <footer class="container footer">
+    <p>Vos données restent enregistrées uniquement sur cet appareil.</p>
+  </footer>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <noscript>JavaScript doit être activé pour utiliser cette application.</noscript>
+</body>
+</html>
