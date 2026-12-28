@@ -275,19 +275,42 @@ test('une journée continue de 08:00 à 18:00 affiche et compte immédiatement 2
   context.mock.timers.tick(3200);
 });
 
-test('le solde initial HS des réglages s’ajoute aux HS calculées', (context) => {
+test('le solde initial HS et le contrat hebdomadaire acceptent plus de 168 h', (context) => {
   context.mock.timers.enable({ apis: ['setTimeout'] });
   select('2026-06-15');
-  elements.get('initialHS').value = '5';
+  assert.doesNotMatch(html, /<input id="initialHS"[^>]*\smax=/);
+  assert.doesNotMatch(html, /<input id="weeklyHours"[^>]*\smax=/);
+  elements.get('initialHS').value = '200';
+  elements.get('weeklyHours').value = '200';
   elements.get('settingsForm').listeners.submit({ preventDefault: () => {} });
 
-  assert.equal(JSON.parse(stored).settings.hsOpeningByYear['2026'], 300);
-  assert.match(elements.get('balancesGrid').innerHTML, /\+7 h 00/);
-  assert.match(elements.get('balancesGrid').innerHTML, /2 h 00 calculées \+ 5 h 00 initiales/);
+  assert.equal(JSON.parse(stored).settings.hsOpeningByYear['2026'], 12000);
+  assert.equal(JSON.parse(stored).settings.weeklyMinutes, 12000);
+  assert.match(elements.get('balancesGrid').innerHTML, /\+202 h 00/);
+  assert.match(elements.get('balancesGrid').innerHTML, /2 h 00 calculées \+ 200 h 00 initiales/);
 
   elements.get('initialHS').value = '0';
+  elements.get('weeklyHours').value = '39';
   elements.get('settingsForm').listeners.submit({ preventDefault: () => {} });
   assert.equal(JSON.parse(stored).settings.hsOpeningByYear['2026'], 0);
+  assert.equal(JSON.parse(stored).settings.weeklyMinutes, 2340);
   assert.match(elements.get('balancesGrid').innerHTML, /\+2 h 00/);
+  context.mock.timers.tick(3200);
+});
+
+test('un jour de repos travaillé crédite 150 % des heures dans le compteur', (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  select('2026-06-13');
+  elements.get('startTime').value = '09:00';
+  elements.get('endTime').value = '12:00';
+  elements.get('continuousDay').checked = true;
+  elements.get('continuousDay').listeners.change();
+  elements.get('entryForm').listeners.submit({ preventDefault: () => {} });
+  select('2026-06-13');
+
+  assert.match(elements.get('historyList').innerHTML, /\+4 h 30 de HS à 150 %/);
+  assert.match(elements.get('selectedDayStatus').textContent, /HS à 150 %/);
+  assert.match(elements.get('balancesGrid').innerHTML, /\+6 h 30/);
+  assert.match(elements.get('balancesGrid').innerHTML, /6 h 30 calculées \+ 0 h 00 initiales/);
   context.mock.timers.tick(3200);
 });

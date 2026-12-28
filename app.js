@@ -10,6 +10,7 @@ import {
   getMonthGrid,
   getSchedule,
   getWeekStart,
+  getWeeklyHsMinutes,
   hoursToMinutes,
   isDateKey,
   localDateKey,
@@ -374,8 +375,8 @@ function renderSummary() {
   elements.summaryMonthTitle.textContent = formatMonth(month.key);
   elements.summaryMonthTotal.textContent = formatDuration(month.workedMinutes);
   elements.summaryMonthOvertime.textContent = month.dailyOvertimeMinutes > 0
-    ? `${formatSignedDuration(month.dailyOvertimeMinutes)} de dépassement journalier`
-    : 'Aucun dépassement journalier';
+    ? `${formatSignedDuration(month.dailyOvertimeMinutes)} de HS`
+    : 'Aucune HS journalière';
   elements.summaryMonthOvertime.classList.toggle('has-overtime', month.dailyOvertimeMinutes > 0);
 }
 
@@ -414,7 +415,7 @@ function renderBalances() {
     <span class="balance-value">${escapeHtml(card.value)}</span>
     <p class="balance-detail">${escapeHtml(card.detail)}</p>
   </article>`).join('');
-  elements.balanceNote.textContent = `Conversion : 1 journée = ${formatDuration(data.settings.leaveDayMinutes)}. HS = calculées + solde initial − posées. Repos et fériés : 100 % des heures.`;
+  elements.balanceNote.textContent = `Conversion : 1 journée = ${formatDuration(data.settings.leaveDayMinutes)}. HS = calculées + solde initial − posées. Repos et fériés : 150 % des heures.`;
 }
 
 function renderDayDetails() {
@@ -431,7 +432,7 @@ function renderDayDetails() {
     statuses.push(`Journée saisie : ${formatDuration(calculateEntry(info.actual, data.settings.dailyMinutes).workedMinutes)}`);
   }
   if (isFullHsDay(info)) {
-    statuses.push('Repos ou férié : toutes les heures comptent en HS');
+    statuses.push('Repos ou férié : heures comptées en HS à 150 %');
   }
   if (statuses.length === 0) {
     statuses.push(info.work ? 'Jour de travail prévu' : 'Jour non travaillé');
@@ -494,8 +495,9 @@ function renderEntry(entry) {
     ? 'Journée continue'
     : `Pause : ${formatDuration(calculated.pauseMinutes)} (${escapeHtml(entry.lunchStart)}–${escapeHtml(entry.lunchEnd)})`;
   const hsMinutes = getEntryHsMinutes(entry, data.settings);
+  const fullHsDay = isFullHsDay(getDayInfo(entry.date));
   const overtime = hsMinutes > 0
-    ? `<span class="entry-overtime">${formatSignedDuration(hsMinutes)} ${isFullHsDay(getDayInfo(entry.date)) ? 'de HS' : 'de dépassement'}</span>`
+    ? `<span class="entry-overtime">${formatSignedDuration(hsMinutes)} ${fullHsDay ? 'de HS à 150 %' : 'de dépassement'}</span>`
     : '';
   const date = escapeHtml(entry.date);
 
@@ -533,8 +535,7 @@ function renderHistory() {
 
   elements.historyList.innerHTML = [...groups.entries()].map(([weekStart, weekEntries]) => {
     const workedMinutes = weekEntries.reduce((total, entry) => total + calculateEntry(entry, data.settings.dailyMinutes).workedMinutes, 0);
-    const dailyHs = weekEntries.reduce((total, entry) => total + getEntryHsMinutes(entry, data.settings), 0);
-    const overtimeMinutes = Math.max(dailyHs, Math.max(0, workedMinutes - data.settings.weeklyMinutes));
+    const overtimeMinutes = getWeeklyHsMinutes(weekEntries, data.settings);
     const overtimeText = overtimeMinutes > 0
       ? `${formatSignedDuration(overtimeMinutes)} d’heures supplémentaires`
       : 'Aucune heure supplémentaire';
@@ -927,8 +928,8 @@ function handleSettingsSubmit(event) {
     showError(elements.settingsError, 'Saisissez des quotas annuels valides pour CA, CAS et RTT.');
     return;
   }
-  if (initialHSMinutes === null || initialHSMinutes < 0 || initialHSMinutes > 10080) {
-    showError(elements.settingsError, 'Saisissez un solde initial HS valide, entre 0 et 168 heures.');
+  if (initialHSMinutes === null) {
+    showError(elements.settingsError, 'Saisissez un solde initial HS valide, supérieur ou égal à zéro.');
     return;
   }
 

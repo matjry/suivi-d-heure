@@ -176,7 +176,7 @@ export function hoursToMinutes(value) {
     return null;
   }
   const hours = Number(text.replace(',', '.'));
-  if (!Number.isFinite(hours) || hours < 0 || hours > 168) {
+  if (!Number.isFinite(hours) || hours < 0) {
     return null;
   }
   return Math.round(hours * 60);
@@ -248,7 +248,6 @@ export function summarizeEntries(entries, settings, referenceDate) {
   const monthEntries = validEntries.filter((entry) => entry.date.startsWith(monthKey));
   const weekWorked = weekEntries.reduce((total, entry) => total + calculateEntry(entry, contracts.dailyMinutes).workedMinutes, 0);
   const monthWorked = monthEntries.reduce((total, entry) => total + calculateEntry(entry, contracts.dailyMinutes).workedMinutes, 0);
-  const weekDailyHs = weekEntries.reduce((total, entry) => total + getEntryHsMinutes(entry, contracts), 0);
   const monthDailyOvertime = monthEntries.reduce((total, entry) => total + getEntryHsMinutes(entry, contracts), 0);
 
   return {
@@ -257,7 +256,7 @@ export function summarizeEntries(entries, settings, referenceDate) {
       end: weekEnd,
       workedMinutes: weekWorked,
       contractMinutes: contracts.weeklyMinutes,
-      overtimeMinutes: Math.max(weekDailyHs, Math.max(0, weekWorked - contracts.weeklyMinutes))
+      overtimeMinutes: getWeeklyHsMinutes(weekEntries, contracts)
     },
     month: {
       key: monthKey,
@@ -267,22 +266,51 @@ export function summarizeEntries(entries, settings, referenceDate) {
   };
 }
 
+function isFullHsDay(entry, contracts) {
+  if (!isDateKey(entry.date)) {
+    return false;
+  }
+  const holiday = contracts.frenchHolidays ? getFrenchHoliday(entry.date) : null;
+  if (holiday) {
+    return true;
+  }
+  const hasSchedule = contracts.scheduleEnabled && isDateKey(contracts.referenceWeek);
+  return Boolean(hasSchedule && !getSchedule(entry.date, contracts)?.entry);
+}
+
 export function getEntryHsMinutes(entry, settings = {}) {
   const contracts = { ...DEFAULT_SETTINGS, ...settings };
   const worked = calculateEntry(entry, contracts.dailyMinutes).workedMinutes;
-  const holiday = contracts.frenchHolidays ? getFrenchHoliday(entry.date) : null;
-  if (holiday) {
-    return worked;
-  }
-  const hasSchedule = contracts.scheduleEnabled && isDateKey(contracts.referenceWeek);
-  if (!hasSchedule) {
-    return Math.max(0, worked - contracts.dailyMinutes);
-  }
-  const schedule = getSchedule(entry.date, contracts);
-  if (!schedule?.entry) {
-    return worked;
+  if (isFullHsDay(entry, contracts)) {
+    return Math.round(worked * 1.5);
   }
   return Math.max(0, worked - contracts.dailyMinutes);
+}
+
+export function getWeeklyHsMinutes(entries, settings = {}) {
+  const contracts = { ...DEFAULT_SETTINGS, ...settings };
+  let workedMinutes = 0;
+  let dailyHsMinutes = 0;
+  let fullHsMinutes = 0;
+
+  for (const entry of entries) {
+    if (!isDateKey(entry.date) || validateEntry(entry).length > 0) {
+      continue;
+    }
+    const worked = calculateEntry(entry, contracts.dailyMinutes).workedMinutes;
+    workedMinutes += worked;
+    if (isFullHsDay(entry, contracts)) {
+      fullHsMinutes += worked;
+    } else {
+      dailyHsMinutes += Math.max(0, worked - contracts.dailyMinutes);
+    }
+  }
+
+  const baseHsMinutes = Math.max(
+    dailyHsMinutes + fullHsMinutes,
+    Math.max(0, workedMinutes - contracts.weeklyMinutes)
+  );
+  return Math.round(baseHsMinutes + fullHsMinutes * 0.5);
 }
 
 export function getAcquiredOvertime(entries, settings, year) {
@@ -296,16 +324,15 @@ export function getAcquiredOvertime(entries, settings, year) {
     if (!weekStart.startsWith(year)) {
       continue;
     }
-    const worked = calculateEntry(entry, contracts.dailyMinutes).workedMinutes;
-    const current = weeks.get(weekStart) || { worked: 0, dailyHs: 0 };
-    current.worked += worked;
-    current.dailyHs += getEntryHsMinutes(entry, contracts);
-    weeks.set(weekStart, current);
+    if (!weeks.has(weekStart)) {
+      weeks.set(weekStart, []);
+    }
+    weeks.get(weekStart).push(entry);
   }
-  return [...weeks.values()].reduce((total, week) => total + Math.max(
-    week.dailyHs,
-    Math.max(0, week.worked - contracts.weeklyMinutes)
-  ), 0);
+  return [...weeks.values()].reduce(
+    (total, weekEntries) => total + getWeeklyHsMinutes(weekEntries, contracts),
+    0
+  );
 }
 
 function csvCell(value) {
@@ -324,7 +351,7 @@ export function createCsv(entries, settings = DEFAULT_SETTINGS) {
     'Pause fin',
     'Pause (minutes)',
     'Travaillé (minutes)',
-    'Dépassement (minutes)'
+    'HS (minutes)'
   ]];
   const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date));
 

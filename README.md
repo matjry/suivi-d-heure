@@ -21,7 +21,7 @@ Cet aperçu utilise des données fictives pour illustrer l’interface. Il ne s�
 - Saisie de l’heure d’arrivée et de départ, pause du midi ou journée continue.
 - Modification et suppression des journées enregistrées.
 - Totaux pour la semaine du lundi au dimanche et pour le mois.
-- HS calculées dès l’enregistrement : dépassement journalier, dépassement hebdomadaire, ou totalité des heures les jours de repos et fériés.
+- HS calculées dès l’enregistrement : dépassement journalier, dépassement hebdomadaire, ou heures majorées à 150 % les jours de repos et fériés.
 - Historique regroupé par semaine et export CSV des journées travaillées.
 - Réglages du contrat, de la conversion des congés, des quotas annuels et du solde initial HS de chaque année.
 - Installation sur l’écran d’accueil et fonctionnement hors ligne.
@@ -78,8 +78,8 @@ Les compteurs fonctionnent ainsi :
 
 - **Temps travaillé** = heure de départ − heure d’arrivée − pause.
 - **Dépassement journalier** = temps travaillé − contrat quotidien, uniquement lorsque le résultat est positif.
-- **Jour de repos ou férié travaillé** = toutes les heures effectuées comptent en HS. La détection des jours de repos utilise les semaines alternées ; les fériés restent pris en compte même si cette alternance est désactivée.
-- **HS hebdomadaires retenues** = maximum entre la somme des HS journalières et le total travaillé du lundi au dimanche − contrat hebdomadaire. Ce maximum évite de compter deux fois les mêmes heures.
+- **Jour de repos ou férié travaillé** = toutes les heures effectuées comptent en HS à **150 %** : 8 h travaillées créditent 12 h de HS. La détection des jours de repos utilise les semaines alternées ; les fériés restent pris en compte même si cette alternance est désactivée.
+- **HS hebdomadaires retenues** = maximum entre les dépassements journaliers plus les heures de repos/fériés à 100 %, et le total travaillé du lundi au dimanche − contrat hebdomadaire. La majoration de **50 %** des heures de repos/fériés s’ajoute ensuite. Le maximum évite de compter deux fois les mêmes heures.
 - Le total mensuel additionne les temps travaillés et affiche séparément la somme des HS journalières.
 
 Les durées contractuelles par défaut sont de **8 h par jour** et **39 h par semaine**. Le contrat quotidien reste indépendant et modifiable. Les contrats ne sont pas déduits automatiquement des semaines types.

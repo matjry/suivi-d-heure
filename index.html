@@ -207,7 +207,7 @@
           </div>
           <div class="field">
             <label for="weeklyHours">Contrat par semaine (heures)</label>
-            <input id="weeklyHours" type="number" min="0" max="168" step="0.25" inputmode="decimal" required>
+            <input id="weeklyHours" type="number" min="0" step="0.25" inputmode="decimal" required>
             <small>Exemple : 39 pour 39 h.</small>
           </div>
         </div>
@@ -257,11 +257,11 @@
             </div>
             <div class="field">
               <label for="initialHS">HS déjà acquises (heures)</label>
-              <input id="initialHS" type="number" min="0" max="168" step="0.25" inputmode="decimal">
+              <input id="initialHS" type="number" min="0" step="0.25" inputmode="decimal">
               <small>Solde initial pour <span id="initialHSYear"></span>, ajouté au compteur HS.</small>
             </div>
           </div>
-          <p class="settings-help">HS = calculées à l’enregistrement + solde initial − HS posées. Repos et fériés : 100 % des heures travaillées.</p>
+          <p class="settings-help">HS = calculées à l’enregistrement + solde initial − HS posées. Repos et fériés : 150 % des heures travaillées.</p>
         </div>
         <p id="settingsError" class="form-error" role="alert" hidden></p>
         <button class="button secondary-button" type="submit">Enregistrer les réglages</button>

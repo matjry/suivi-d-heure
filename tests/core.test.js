@@ -69,7 +69,8 @@ test('hoursToMinutes accepte les décimales avec virgule', () => {
   assert.equal(hoursToMinutes('35'), 2100);
   assert.equal(hoursToMinutes(''), null);
   assert.equal(hoursToMinutes('-1'), null);
-  assert.equal(hoursToMinutes('169'), null);
+  assert.equal(hoursToMinutes('169'), 10140);
+  assert.equal(hoursToMinutes('200'), 12000);
 });
 
 test('validateEntry impose une pause pour une journée non continue', () => {
