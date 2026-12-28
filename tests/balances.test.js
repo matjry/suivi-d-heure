@@ -65,16 +65,24 @@ test('une journée enregistrée alimente immédiatement le compteur de HS', () =
   assert.equal(getAcquiredOvertime([entry], settings, '2026'), 120);
 });
 
-test('toutes les heures d’un jour de repos sont des HS', () => {
+test('les heures d’un jour de repos sont majorées à 150 %', () => {
   const settings = { ...scheduleSettings, dailyMinutes: 480, weeklyMinutes: 2340 };
   const entry = continuousEntry('2026-06-13', '09:00', '12:00');
-  assert.equal(getAcquiredOvertime([entry], settings, '2026'), 180);
+  assert.equal(getAcquiredOvertime([entry], settings, '2026'), 270);
 });
 
-test('toutes les heures d’un jour férié sont des HS, même sans horaire alterné', () => {
+test('les heures d’un jour férié sont majorées à 150 %, même sans horaire alterné', () => {
   const settings = { dailyMinutes: 480, weeklyMinutes: 2340, frenchHolidays: true };
   const entry = continuousEntry('2026-05-01', '08:00', '12:00');
-  assert.equal(getAcquiredOvertime([entry], settings, '2026'), 240);
+  assert.equal(getAcquiredOvertime([entry], settings, '2026'), 360);
+});
+
+test('la majoration d’un repos s’ajoute sans être absorbée par le dépassement hebdomadaire', () => {
+  const settings = { ...scheduleSettings, dailyMinutes: 480, weeklyMinutes: 2340 };
+  const weekA = entriesForWeek('2026-06-15');
+  const sunday = continuousEntry('2026-06-21', '09:00', '12:00');
+  assert.equal(getAcquiredOvertime(weekA, settings, '2026'), 505);
+  assert.equal(getAcquiredOvertime([...weekA, sunday], settings, '2026'), 775);
 });
 
 test('une journée travaillée courte ne génère pas de HS', () => {

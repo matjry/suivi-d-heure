@@ -297,3 +297,20 @@ test('le solde initial HS et le contrat hebdomadaire acceptent plus de 168 h', (
   assert.match(elements.get('balancesGrid').innerHTML, /\+2 h 00/);
   context.mock.timers.tick(3200);
 });
+
+test('un jour de repos travaillé crédite 150 % des heures dans le compteur', (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  select('2026-06-13');
+  elements.get('startTime').value = '09:00';
+  elements.get('endTime').value = '12:00';
+  elements.get('continuousDay').checked = true;
+  elements.get('continuousDay').listeners.change();
+  elements.get('entryForm').listeners.submit({ preventDefault: () => {} });
+  select('2026-06-13');
+
+  assert.match(elements.get('historyList').innerHTML, /\+4 h 30 de HS à 150 %/);
+  assert.match(elements.get('selectedDayStatus').textContent, /HS à 150 %/);
+  assert.match(elements.get('balancesGrid').innerHTML, /\+6 h 30/);
+  assert.match(elements.get('balancesGrid').innerHTML, /6 h 30 calculées \+ 0 h 00 initiales/);
+  context.mock.timers.tick(3200);
+});
