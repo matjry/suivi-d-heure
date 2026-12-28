@@ -13,7 +13,12 @@ class FakeElement {
     this.textContent = '';
     this.innerHTML = '';
     this.listeners = {};
+    this.attributes = {};
     this.classList = { toggle: () => {} };
+  }
+
+  setAttribute(name, value) {
+    this.attributes[name] = String(value);
   }
 
   addEventListener(type, listener) {
@@ -77,7 +82,7 @@ const submitLeave = (type, unit, hours = '') => {
 
 const removeCurrentLeave = () => {
   const date = elements.get('entryDate').value;
-  elements.get('dayDetails').listeners.click({
+  elements.get('currentLeave').listeners.click({
     target: {
       closest: (selector) => selector === 'button[data-remove-leave]' ? { dataset: { removeLeave: date } } : null
     }
@@ -107,11 +112,27 @@ test('les gestionnaires des formulaires, de l’historique et de l’agenda sont
   assert.equal(typeof elements.get('settingsForm').listeners.submit, 'function');
   assert.equal(typeof elements.get('historyList').listeners.click, 'function');
   assert.equal(typeof elements.get('agendaGrid').listeners.click, 'function');
-  assert.equal(typeof elements.get('dayDetails').listeners.click, 'function');
+  assert.equal(typeof elements.get('currentLeave').listeners.click, 'function');
   assert.equal(typeof elements.get('leaveForm').listeners.submit, 'function');
   assert.equal(typeof elements.get('leaveUnit').listeners.change, 'function');
   assert.equal(typeof elements.get('previousMonth').listeners.click, 'function');
   assert.equal(typeof elements.get('nextMonth').listeners.click, 'function');
+  for (const name of ['Agenda', 'Balances', 'Totals', 'Settings']) {
+    assert.equal(typeof elements.get(`tab${name}`).listeners.click, 'function');
+  }
+});
+
+test('les quatre onglets affichent uniquement leur page', () => {
+  const names = ['Agenda', 'Balances', 'Totals', 'Settings'];
+  for (const selected of names) {
+    elements.get(`tab${selected}`).listeners.click();
+    for (const name of names) {
+      const active = name === selected;
+      assert.equal(elements.get(`page${name}`).hidden, !active);
+      assert.equal(elements.get(`tab${name}`).attributes['aria-selected'], String(active));
+    }
+  }
+  elements.get('tabAgenda').listeners.click();
 });
 
 test('le samedi de semaine A est prérempli avec ses deux périodes et sa pause', () => {
@@ -273,6 +294,19 @@ test('une journée continue de 08:00 à 18:00 affiche et compte immédiatement 2
   assert.match(elements.get('balancesGrid').innerHTML, /\+2 h 00/);
   assert.match(elements.get('balancesGrid').innerHTML, /2 h 00 calculées \+ 0 h 00 initiales/);
   assert.doesNotMatch(elements.get('historyList').innerHTML, /\+3 h 00/);
+
+  elements.get('tabTotals').listeners.click();
+  elements.get('historyList').listeners.click({
+    target: {
+      closest: (selector) => selector === 'button[data-action]'
+        ? { dataset: { action: 'edit', date: '2026-06-15' } }
+        : null
+    }
+  });
+  assert.equal(elements.get('pageAgenda').hidden, false);
+  assert.equal(elements.get('pageTotals').hidden, true);
+  assert.equal(elements.get('tabAgenda').attributes['aria-selected'], 'true');
+  elements.get('cancelEdit').listeners.click();
   context.mock.timers.tick(3200);
 });
 

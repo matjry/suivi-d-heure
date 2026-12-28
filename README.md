@@ -8,11 +8,12 @@ L’interface est conçue pour un téléphone Samsung et utilise HTML, CSS et Ja
 
 [Voir les trois écrans de l’application (PDF)](docs/apercu-application.pdf) : accueil avec agenda mensuel et compteurs, saisie avec totaux, puis historique et réglages.
 
-Cet aperçu utilise des données fictives pour illustrer l’interface. Il ne s’agit pas d’une capture de l’application en cours d’exécution.
+Cet aperçu utilise des données fictives et présente une version antérieure à la navigation par quatre onglets. Il ne s’agit pas d’une capture de l’application en cours d’exécution.
 
 ## Fonctionnalités
 
-- Page d’accueil avec agenda mensuel, navigation entre les mois et compteurs annuels.
+- Navigation par quatre onglets : **Agenda**, **Compteurs**, **Totaux** et **Réglages**.
+- Onglet **Agenda** avec calendrier mensuel, saisie de la journée puis saisie des congés en dessous.
 - Trait rouge sur les jours travaillés, fériés en jaune et absences colorées avec leur code CA, CAS, HS ou RTT.
 - CA/CAS/RTT uniquement en journée entière ; HS en journée entière, demi-journée ou heures, avec retrait possible.
 - Compteurs CA, CAS, RTT et HS : restant, quota ou heures acquises, solde initial et quantité déjà posée.
@@ -95,10 +96,10 @@ Les anciennes saisies décimales comme `7,5` ou `202.1` restent acceptées. Les 
 
 ## Utilisation
 
-1. Ouvrir **Réglages des horaires** pour vérifier le contrat de **39:00**, la semaine A de référence, la conversion des congés, les quotas et, si nécessaire, le solde initial HS de l’année.
-2. Dans l’agenda, toucher un jour pour afficher son horaire prévu ou ajouter une absence.
-3. Vérifier les heures préremplies dans le formulaire, les modifier si nécessaire, puis toucher **Enregistrer**.
-4. Consulter les compteurs, les totaux et l’historique. Utiliser **Exporter CSV** pour obtenir une copie des journées travaillées saisies.
+1. Ouvrir l’onglet **Réglages** pour vérifier le contrat de **39:00**, la semaine A de référence, la conversion des congés, les quotas et, si nécessaire, le solde initial HS de l’année.
+2. Dans l’onglet **Agenda**, toucher un jour pour afficher son horaire prévu.
+3. Vérifier les heures préremplies dans le formulaire **Enregistrer une journée**, les modifier si nécessaire, puis toucher **Enregistrer**. Utiliser la carte **Saisir un congé** située en dessous pour ajouter une absence.
+4. Consulter l’onglet **Compteurs** pour les soldes et l’onglet **Totaux** pour les synthèses et l’historique. Utiliser **Exporter CSV** pour obtenir une copie des journées travaillées saisies.
 
 Les données sont enregistrées dans le stockage local du navigateur. Elles ne sont envoyées à aucun serveur. Effacer les données du site dans Chrome les supprime également.
 
@@ -130,10 +131,10 @@ Ouvrir ensuite `http://127.0.0.1:8080` dans un navigateur.
 
 ## Structure
 
-- `index.html` : agenda, compteurs, interface mobile et formulaires.
-- `styles.css` : mise en page tactile, agenda, absences et codes couleur.
+- `index.html` : quatre pages à onglets, agenda, formulaires, compteurs, totaux et réglages.
+- `styles.css` : navigation mobile, mise en page tactile, agenda, absences et codes couleur.
 - `core.js` : validation, calculs, semaines alternées, jours fériés et HS acquises.
-- `app.js` : agenda, types de congés, soldes, préremplissage, historique et stockage local.
+- `app.js` : navigation, agenda, types de congés, soldes, préremplissage, historique et stockage local.
 - `manifest.webmanifest` et `sw.js` : installation et mode hors ligne.
 - `icons/` : icônes Android 192 × 192 et 512 × 512.
 - `docs/apercu-application.pdf` : aperçu illustré de trois écrans avec des données fictives.

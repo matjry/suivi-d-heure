@@ -7,13 +7,30 @@ const html = read('index.html');
 const app = read('app.js');
 
 test('tous les éléments utilisés par app.js existent dans index.html', () => {
-  const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]));
+  const idList = [...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
+  const ids = new Set(idList);
   const references = [...app.matchAll(/byId\('([^']+)'\)/g)].map((match) => match[1]);
 
+  assert.equal(ids.size, idList.length, 'Identifiants HTML dupliqués');
   assert.ok(references.length > 20);
   for (const id of references) {
     assert.ok(ids.has(id), `Élément #${id} absent du HTML`);
   }
+});
+
+test('les quatre pages respectent l’ordre agenda, saisie, congés, compteurs, totaux et réglages', () => {
+  const agenda = html.indexOf('id="pageAgenda"');
+  const entry = html.indexOf('id="entryTitle"');
+  const leave = html.indexOf('id="leaveTitle"');
+  const balances = html.indexOf('id="pageBalances"');
+  const totals = html.indexOf('id="pageTotals"');
+  const history = html.indexOf('id="historyTitle"');
+  const settings = html.indexOf('id="pageSettings"');
+
+  assert.ok(agenda < entry && entry < leave && leave < balances);
+  assert.ok(balances < totals && totals < history && history < settings);
+  assert.equal((html.match(/role="tab"/g) || []).length, 4);
+  assert.equal((html.match(/role="tabpanel"/g) || []).length, 4);
 });
 
 test('les ressources locales référencées par le HTML existent', () => {

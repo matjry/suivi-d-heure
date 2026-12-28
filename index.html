@@ -26,34 +26,107 @@
     </div>
   </header>
 
+  <nav class="app-tabs" aria-label="Navigation principale">
+    <div class="container tab-list" role="tablist" aria-label="Pages de l’application">
+      <button id="tabAgenda" class="tab-button active" type="button" role="tab" aria-selected="true" aria-controls="pageAgenda">Agenda</button>
+      <button id="tabBalances" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="pageBalances">Compteurs</button>
+      <button id="tabTotals" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="pageTotals">Totaux</button>
+      <button id="tabSettings" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="pageSettings">Réglages</button>
+    </div>
+  </nav>
+
   <main class="container main-content">
-    <section class="card agenda-card" aria-labelledby="agendaTitle">
-      <div class="agenda-topbar">
-        <button id="previousMonth" class="agenda-nav" type="button" aria-label="Mois précédent">‹</button>
-        <div class="agenda-title">
-          <p class="eyebrow">Accueil</p>
-          <h2 id="agendaTitle">Agenda</h2>
-          <p id="agendaMonth"></p>
+    <section id="pageAgenda" class="app-page" role="tabpanel" aria-labelledby="tabAgenda">
+      <section class="card agenda-card" aria-labelledby="agendaTitle">
+        <div class="agenda-topbar">
+          <button id="previousMonth" class="agenda-nav" type="button" aria-label="Mois précédent">‹</button>
+          <div class="agenda-title">
+            <p class="eyebrow">Accueil</p>
+            <h2 id="agendaTitle">Agenda</h2>
+            <p id="agendaMonth"></p>
+          </div>
+          <button id="nextMonth" class="agenda-nav" type="button" aria-label="Mois suivant">›</button>
         </div>
-        <button id="nextMonth" class="agenda-nav" type="button" aria-label="Mois suivant">›</button>
-      </div>
-      <div class="agenda-weekdays" aria-hidden="true">
-        <span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span>
-      </div>
-      <div id="agendaGrid" class="agenda-grid" role="group" aria-label="Jours du mois"></div>
-      <div class="agenda-legend" aria-label="Légende">
-        <span><i class="legend-mark work"></i>Travaillé</span>
-        <span><i class="legend-mark holiday"></i>Férié</span>
-        <span><i class="legend-mark leave"></i>Congé</span>
-        <span><i class="legend-mark half"></i>Demi-journée</span>
-        <span><i class="legend-mark hours"></i>Heures</span>
-      </div>
-      <div id="dayDetails" class="day-details">
-        <div class="day-details-heading">
-          <h3 id="selectedDateLabel"></h3>
-          <p id="selectedDayStatus"></p>
-          <p id="selectedDaySchedule" class="selected-day-schedule"></p>
+        <div class="agenda-weekdays" aria-hidden="true">
+          <span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span>
         </div>
+        <div id="agendaGrid" class="agenda-grid" role="group" aria-label="Jours du mois"></div>
+        <div class="agenda-legend" aria-label="Légende">
+          <span><i class="legend-mark work"></i>Travaillé</span>
+          <span><i class="legend-mark holiday"></i>Férié</span>
+          <span><i class="legend-mark leave"></i>Congé</span>
+          <span><i class="legend-mark half"></i>Demi-journée</span>
+          <span><i class="legend-mark hours"></i>Heures</span>
+        </div>
+        <div id="dayDetails" class="day-details">
+          <div class="day-details-heading">
+            <h3 id="selectedDateLabel"></h3>
+            <p id="selectedDayStatus"></p>
+            <p id="selectedDaySchedule" class="selected-day-schedule"></p>
+          </div>
+        </div>
+        <p class="agenda-note">Les horaires prévus ne sont comptés dans les totaux qu’après enregistrement de la journée.</p>
+      </section>
+
+      <section class="card form-card" aria-labelledby="entryTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Saisie</p>
+            <h2 id="entryTitle">Enregistrer une journée</h2>
+          </div>
+        </div>
+        <form id="entryForm" novalidate>
+          <div class="form-grid">
+            <div class="field full-width">
+              <label for="entryDate">Date</label>
+              <input id="entryDate" name="date" type="date" required>
+              <p id="scheduleHint" class="schedule-hint" aria-live="polite"></p>
+            </div>
+            <div class="field">
+              <label for="startTime">Heure d’arrivée</label>
+              <input id="startTime" name="start" type="time" required>
+            </div>
+            <div class="field">
+              <label for="endTime">Heure de départ</label>
+              <input id="endTime" name="end" type="time" required>
+            </div>
+            <label class="checkbox-row full-width" for="continuousDay">
+              <input id="continuousDay" name="continuous" type="checkbox">
+              <span>
+                <strong>Journée continue</strong>
+                <small>Je n’ai pas pris de pause du midi.</small>
+              </span>
+            </label>
+            <fieldset id="lunchFields" class="full-width lunch-fields">
+              <legend>Pause du midi</legend>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="lunchStart">Début de pause</label>
+                  <input id="lunchStart" name="lunchStart" type="time">
+                </div>
+                <div class="field">
+                  <label for="lunchEnd">Fin de pause</label>
+                  <input id="lunchEnd" name="lunchEnd" type="time">
+                </div>
+              </div>
+            </fieldset>
+          </div>
+          <p id="formError" class="form-error" role="alert" hidden></p>
+          <div class="form-actions">
+            <button id="submitButton" class="button primary-button" type="submit">Enregistrer</button>
+            <button id="cancelEdit" class="button secondary-button" type="button" hidden>Annuler</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card form-card leave-card" aria-labelledby="leaveTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Congés</p>
+            <h2 id="leaveTitle">Saisir un congé</h2>
+          </div>
+        </div>
+        <p class="section-description">Pour le jour sélectionné dans l’agenda.</p>
         <form id="leaveForm" class="leave-form" novalidate>
           <div class="form-grid">
             <div class="field">
@@ -84,204 +157,159 @@
           <button class="button secondary-button leave-submit" type="submit">Ajouter ou remplacer le congé</button>
         </form>
         <div id="currentLeave" class="current-leave"></div>
-      </div>
-      <p class="agenda-note">Les horaires prévus ne sont comptés dans les totaux qu’après enregistrement de la journée.</p>
+      </section>
     </section>
 
-    <section class="card balances-card" aria-labelledby="balancesTitle">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">Compteurs</p>
-          <h2 id="balancesTitle">Congés <span id="balanceYear"></span></h2>
+    <section id="pageBalances" class="app-page" role="tabpanel" aria-labelledby="tabBalances" hidden>
+      <section class="card balances-card" aria-labelledby="balancesTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Compteurs</p>
+            <h2 id="balancesTitle">Congés <span id="balanceYear"></span></h2>
+          </div>
         </div>
-      </div>
-      <div id="balancesGrid" class="balances-grid"></div>
-      <p id="balanceNote" class="agenda-note"></p>
+        <div id="balancesGrid" class="balances-grid"></div>
+        <p id="balanceNote" class="agenda-note"></p>
+      </section>
     </section>
 
-    <section aria-labelledby="overviewTitle">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">Aperçu</p>
-          <h2 id="overviewTitle">Mes totaux</h2>
+    <section id="pageTotals" class="app-page" role="tabpanel" aria-labelledby="tabTotals" hidden>
+      <section aria-labelledby="overviewTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Aperçu</p>
+            <h2 id="overviewTitle">Mes totaux</h2>
+          </div>
+          <span id="networkStatus" class="network-status">En ligne</span>
         </div>
-        <span id="networkStatus" class="network-status">En ligne</span>
-      </div>
-      <p id="summaryReference" class="section-description"></p>
-      <div class="summary-grid">
-        <article class="card summary-card">
-          <h3 id="summaryWeekTitle">Semaine</h3>
-          <p id="summaryWeekTotal" class="summary-value">0 h 00</p>
-          <p id="summaryWeekContract" class="summary-detail">Objectif : 39 h 00</p>
-          <p id="summaryWeekOvertime" class="summary-extra">0 h 00 d’heures supplémentaires</p>
-        </article>
-        <article class="card summary-card">
-          <h3 id="summaryMonthTitle">Mois</h3>
-          <p id="summaryMonthTotal" class="summary-value">0 h 00</p>
-          <p class="summary-detail">Total des journées saisies</p>
-          <p id="summaryMonthOvertime" class="summary-extra">0 h 00 de dépassement journalier</p>
-        </article>
-      </div>
+        <p id="summaryReference" class="section-description"></p>
+        <div class="summary-grid">
+          <article class="card summary-card">
+            <h3 id="summaryWeekTitle">Semaine</h3>
+            <p id="summaryWeekTotal" class="summary-value">0 h 00</p>
+            <p id="summaryWeekContract" class="summary-detail">Objectif : 39 h 00</p>
+            <p id="summaryWeekOvertime" class="summary-extra">0 h 00 d’heures supplémentaires</p>
+          </article>
+          <article class="card summary-card">
+            <h3 id="summaryMonthTitle">Mois</h3>
+            <p id="summaryMonthTotal" class="summary-value">0 h 00</p>
+            <p class="summary-detail">Total des journées saisies</p>
+            <p id="summaryMonthOvertime" class="summary-extra">0 h 00 de dépassement journalier</p>
+          </article>
+        </div>
+      </section>
+
+      <section aria-labelledby="historyTitle">
+        <div class="section-heading history-heading">
+          <div>
+            <p class="eyebrow">Historique</p>
+            <h2 id="historyTitle">Mes journées</h2>
+          </div>
+          <button id="exportButton" class="button secondary-button compact-button" type="button">Exporter CSV</button>
+        </div>
+        <p id="historyCount" class="section-description"></p>
+        <div id="emptyHistory" class="card empty-state">
+          <strong>Aucune journée enregistrée</strong>
+          <p>Utilisez l’onglet Agenda pour ajouter votre première journée.</p>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </section>
     </section>
 
-    <section class="card form-card" aria-labelledby="entryTitle">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">Saisie</p>
-          <h2 id="entryTitle">Enregistrer une journée</h2>
-        </div>
-      </div>
-      <form id="entryForm" novalidate>
-        <div class="form-grid">
-          <div class="field full-width">
-            <label for="entryDate">Date</label>
-            <input id="entryDate" name="date" type="date" required>
-            <p id="scheduleHint" class="schedule-hint" aria-live="polite"></p>
-          </div>
-          <div class="field">
-            <label for="startTime">Heure d’arrivée</label>
-            <input id="startTime" name="start" type="time" required>
-          </div>
-          <div class="field">
-            <label for="endTime">Heure de départ</label>
-            <input id="endTime" name="end" type="time" required>
-          </div>
-          <label class="checkbox-row full-width" for="continuousDay">
-            <input id="continuousDay" name="continuous" type="checkbox">
-            <span>
-              <strong>Journée continue</strong>
-              <small>Je n’ai pas pris de pause du midi.</small>
-            </span>
-          </label>
-          <fieldset id="lunchFields" class="full-width lunch-fields">
-            <legend>Pause du midi</legend>
-            <div class="form-grid">
-              <div class="field">
-                <label for="lunchStart">Début de pause</label>
-                <input id="lunchStart" name="lunchStart" type="time">
-              </div>
-              <div class="field">
-                <label for="lunchEnd">Fin de pause</label>
-                <input id="lunchEnd" name="lunchEnd" type="time">
-              </div>
-            </div>
-          </fieldset>
-        </div>
-        <p id="formError" class="form-error" role="alert" hidden></p>
-        <div class="form-actions">
-          <button id="submitButton" class="button primary-button" type="submit">Enregistrer</button>
-          <button id="cancelEdit" class="button secondary-button" type="button" hidden>Annuler</button>
-        </div>
-      </form>
-    </section>
-
-    <section aria-labelledby="historyTitle">
-      <div class="section-heading history-heading">
-        <div>
-          <p class="eyebrow">Historique</p>
-          <h2 id="historyTitle">Mes journées</h2>
-        </div>
-        <button id="exportButton" class="button secondary-button compact-button" type="button">Exporter CSV</button>
-      </div>
-      <p id="historyCount" class="section-description"></p>
-      <div id="emptyHistory" class="card empty-state">
-        <strong>Aucune journée enregistrée</strong>
-        <p>Utilisez le formulaire ci-dessus pour ajouter votre première journée.</p>
-      </div>
-      <div id="historyList" class="history-list"></div>
-    </section>
-
-    <details class="card settings-card">
-      <summary>
-        <span>
-          <strong>Réglages des horaires</strong>
-          <small>Définissez vos durées contractuelles.</small>
-        </span>
-      </summary>
-      <form id="settingsForm" class="settings-form" novalidate>
-        <div class="form-grid">
-          <div class="field">
-            <label for="dailyHours">Contrat par jour (HH:MM)</label>
-            <input id="dailyHours" type="text" inputmode="text" placeholder="08:00" autocomplete="off" required>
-            <small>Exemple : 07:30 pour 7 h 30.</small>
-          </div>
-          <div class="field">
-            <label for="weeklyHours">Contrat par semaine (HH:MM)</label>
-            <input id="weeklyHours" type="text" inputmode="text" placeholder="39:00" autocomplete="off" required>
-            <small>Exemple : 39:00 pour 39 h.</small>
+    <section id="pageSettings" class="app-page" role="tabpanel" aria-labelledby="tabSettings" hidden>
+      <section class="card settings-card" aria-labelledby="settingsTitle">
+        <div class="section-heading settings-heading">
+          <div>
+            <p class="eyebrow">Réglages</p>
+            <h2 id="settingsTitle">Réglages des horaires</h2>
+            <p class="section-description">Définissez vos durées contractuelles.</p>
           </div>
         </div>
-        <div class="settings-schedule">
-          <label class="checkbox-row" for="scheduleEnabled">
-            <input id="scheduleEnabled" type="checkbox">
-            <span>
-              <strong>Activer les semaines alternées</strong>
-              <small>Préremplir les horaires selon les semaines A et B.</small>
-            </span>
-          </label>
-          <div class="field">
-            <label for="referenceWeek">Semaine A de référence</label>
-            <input id="referenceWeek" type="date">
-            <small>Choisissez n’importe quelle date de la première semaine A. L’alternance est calculée dans les deux sens.</small>
-          </div>
-          <div class="schedule-pattern">
-            <p><strong>Semaine A</strong> : lun–ven 08:00–18:00, pause 12:00–14:00 ; sam 09:50–13:00 puis 13:45–18:00.</p>
-            <p><strong>Semaine B</strong> : mar–jeu 08:00–18:00 ; ven 08:00–17:25, pause 12:00–14:00 ; lundi et week-end au repos.</p>
-          </div>
-          <label class="checkbox-row" for="frenchHolidays">
-            <input id="frenchHolidays" type="checkbox">
-            <span>
-              <strong>Jours fériés français (métropole)</strong>
-              <small>Les afficher en jaune et ne pas préremplir d’horaire ces jours-là.</small>
-            </span>
-          </label>
-        </div>
-        <div class="settings-schedule">
+        <form id="settingsForm" class="settings-form" novalidate>
           <div class="form-grid">
-            <div class="field full-width">
-              <label for="leaveDayHours">Valeur d’une journée de congé (HH:MM)</label>
-              <input id="leaveDayHours" type="text" inputmode="text" placeholder="08:00" autocomplete="off" required>
-              <small>Utilisée pour convertir les journées, demi-journées et heures dans les compteurs.</small>
+            <div class="field">
+              <label for="dailyHours">Contrat par jour (HH:MM)</label>
+              <input id="dailyHours" type="text" inputmode="text" placeholder="08:00" autocomplete="off" required>
+              <small>Exemple : 07:30 pour 7 h 30.</small>
             </div>
             <div class="field">
-              <label for="quotaCA">CA par an (jours)</label>
-              <input id="quotaCA" type="number" min="0" max="365" step="0.5" inputmode="decimal" required>
-            </div>
-            <div class="field">
-              <label for="quotaCAS">CAS par an (jours)</label>
-              <input id="quotaCAS" type="number" min="0" max="365" step="0.5" inputmode="decimal" required>
-            </div>
-            <div class="field">
-              <label for="quotaRTT">RTT par an (jours)</label>
-              <input id="quotaRTT" type="number" min="0" max="365" step="0.5" inputmode="decimal" required>
-            </div>
-            <div class="field">
-              <label for="initialHS">HS déjà acquises (HH:MM)</label>
-              <input id="initialHS" type="text" inputmode="text" placeholder="202:06" autocomplete="off">
-              <small>Solde initial pour <span id="initialHSYear"></span>, ajouté au compteur HS. Exemple : 202:06 pour 202 h 06.</small>
+              <label for="weeklyHours">Contrat par semaine (HH:MM)</label>
+              <input id="weeklyHours" type="text" inputmode="text" placeholder="39:00" autocomplete="off" required>
+              <small>Exemple : 39:00 pour 39 h.</small>
             </div>
           </div>
-          <p class="settings-help">HS = calculées à l’enregistrement + solde initial − HS posées. Repos et fériés : 150 % des heures travaillées.</p>
-        </div>
-        <p id="settingsError" class="form-error" role="alert" hidden></p>
-        <button class="button secondary-button" type="submit">Enregistrer les réglages</button>
-      </form>
-    </details>
+          <div class="settings-schedule">
+            <label class="checkbox-row" for="scheduleEnabled">
+              <input id="scheduleEnabled" type="checkbox">
+              <span>
+                <strong>Activer les semaines alternées</strong>
+                <small>Préremplir les horaires selon les semaines A et B.</small>
+              </span>
+            </label>
+            <div class="field">
+              <label for="referenceWeek">Semaine A de référence</label>
+              <input id="referenceWeek" type="date">
+              <small>Choisissez n’importe quelle date de la première semaine A. L’alternance est calculée dans les deux sens.</small>
+            </div>
+            <div class="schedule-pattern">
+              <p><strong>Semaine A</strong> : lun–ven 08:00–18:00, pause 12:00–14:00 ; sam 09:50–13:00 puis 13:45–18:00.</p>
+              <p><strong>Semaine B</strong> : mar–jeu 08:00–18:00 ; ven 08:00–17:25, pause 12:00–14:00 ; lundi et week-end au repos.</p>
+            </div>
+            <label class="checkbox-row" for="frenchHolidays">
+              <input id="frenchHolidays" type="checkbox">
+              <span>
+                <strong>Jours fériés français (métropole)</strong>
+                <small>Les afficher en jaune et ne pas préremplir d’horaire ces jours-là.</small>
+              </span>
+            </label>
+          </div>
+          <div class="settings-schedule">
+            <div class="form-grid">
+              <div class="field full-width">
+                <label for="leaveDayHours">Valeur d’une journée de congé (HH:MM)</label>
+                <input id="leaveDayHours" type="text" inputmode="text" placeholder="08:00" autocomplete="off" required>
+                <small>Utilisée pour convertir les journées, demi-journées et heures dans les compteurs.</small>
+              </div>
+              <div class="field">
+                <label for="quotaCA">CA par an (jours)</label>
+                <input id="quotaCA" type="number" min="0" max="365" step="0.5" inputmode="decimal" required>
+              </div>
+              <div class="field">
+                <label for="quotaCAS">CAS par an (jours)</label>
+                <input id="quotaCAS" type="number" min="0" max="365" step="0.5" inputmode="decimal" required>
+              </div>
+              <div class="field">
+                <label for="quotaRTT">RTT par an (jours)</label>
+                <input id="quotaRTT" type="number" min="0" max="365" step="0.5" inputmode="decimal" required>
+              </div>
+              <div class="field">
+                <label for="initialHS">HS déjà acquises (HH:MM)</label>
+                <input id="initialHS" type="text" inputmode="text" placeholder="202:06" autocomplete="off">
+                <small>Solde initial pour <span id="initialHSYear"></span>, ajouté au compteur HS. Exemple : 202:06 pour 202 h 06.</small>
+              </div>
+            </div>
+            <p class="settings-help">HS = calculées à l’enregistrement + solde initial − HS posées. Repos et fériés : 150 % des heures travaillées.</p>
+          </div>
+          <p id="settingsError" class="form-error" role="alert" hidden></p>
+          <button class="button secondary-button" type="submit">Enregistrer les réglages</button>
+        </form>
+      </section>
 
-    <details class="card install-help">
-      <summary>
-        <span>
-          <strong>Installer sur mon téléphone</strong>
-          <small>Ajouter l’application à l’écran d’accueil Android.</small>
-        </span>
-      </summary>
-      <ol>
-        <li>Ouvrez cette adresse dans Chrome sur votre Samsung.</li>
-        <li>Ouvrez le menu ⋮ puis choisissez <strong>Ajouter à l’écran d’accueil</strong>.</li>
-        <li>Confirmez avec <strong>Installer</strong> ou <strong>Ajouter</strong>.</li>
-      </ol>
-      <p>L’application pourra ensuite être ouverte comme une application classique et fonctionnera hors ligne.</p>
-    </details>
+      <details class="card install-help">
+        <summary>
+          <span>
+            <strong>Installer sur mon téléphone</strong>
+            <small>Ajouter l’application à l’écran d’accueil Android.</small>
+          </span>
+        </summary>
+        <ol>
+          <li>Ouvrez cette adresse dans Chrome sur votre Samsung.</li>
+          <li>Ouvrez le menu ⋮ puis choisissez <strong>Ajouter à l’écran d’accueil</strong>.</li>
+          <li>Confirmez avec <strong>Installer</strong> ou <strong>Ajouter</strong>.</li>
+        </ol>
+        <p>L’application pourra ensuite être ouverte comme une application classique et fonctionnera hors ligne.</p>
+      </details>
+    </section>
   </main>
 
   <footer class="container footer">
