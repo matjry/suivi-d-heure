@@ -504,11 +504,13 @@ function renderAgenda() {
     if (date === today) {
       classes.push('today');
     }
-    const aria = `${formatDate(date)} : ${status}`;
+    const gesttLabel = info.actual ? (info.actual.gestt ? 'GESTT rempli' : 'GESTT non rempli') : '';
+    const gesttClass = info.actual?.gestt ? 'gestt-done' : 'gestt-missing';
+    const aria = `${formatDate(date)} : ${status}${gesttLabel ? ` • ${gesttLabel}` : ''}`;
     return `<button type="button" class="${classes.join(' ')}" data-agenda-date="${date}" aria-label="${escapeHtml(aria)}" aria-pressed="${date === selectedDate}">
       <span class="day-number">${Number(date.slice(-2))}</span>
       ${label ? `<span class="day-status-label">${label}</span>` : ''}
-      ${info.actual ? '<span class="entry-dot" aria-hidden="true"></span>' : ''}
+      ${info.actual ? `<span class="entry-dot ${gesttClass}" aria-hidden="true"></span>` : ''}
     </button>`;
   }).join('');
   renderDayDetails();
@@ -525,6 +527,7 @@ function renderEntry(entry) {
     ? `<span class="entry-overtime">${formatSignedDuration(hsMinutes)} ${fullHsDay ? 'de HS à 150 %' : 'de dépassement'}</span>`
     : '';
   const date = escapeHtml(entry.date);
+  const gestt = Boolean(entry.gestt);
 
   return `<article class="entry">
     <div>
@@ -533,9 +536,15 @@ function renderEntry(entry) {
       <p class="entry-pause">${pause}</p>
     </div>
     <p class="entry-worked">${formatDuration(calculated.workedMinutes)}${overtime}</p>
-    <div class="entry-actions">
-      <button class="button secondary-button" type="button" data-action="edit" data-date="${date}">Modifier</button>
-      <button class="button secondary-button delete-button" type="button" data-action="delete" data-date="${date}">Supprimer</button>
+    <div class="entry-footer">
+      <div class="entry-actions">
+        <button class="button secondary-button" type="button" data-action="edit" data-date="${date}">Modifier</button>
+        <button class="button secondary-button delete-button" type="button" data-action="delete" data-date="${date}">Supprimer</button>
+      </div>
+      <label class="gestt-control${gestt ? ' checked' : ''}">
+        <input type="checkbox" data-gestt-date="${date}"${gestt ? ' checked' : ''}>
+        <span>GESTT</span>
+      </label>
     </div>
   </article>`;
 }
@@ -760,13 +769,18 @@ function startEdit(date) {
 
 function handleEntrySubmit(event) {
   event.preventDefault();
+  const gestt = Boolean(
+    data.entries[elements.entryDate.value]?.gestt ||
+    (editingDate && data.entries[editingDate]?.gestt)
+  );
   const entry = {
     date: elements.entryDate.value,
     start: elements.startTime.value,
     end: elements.endTime.value,
     continuous: elements.continuousDay.checked,
     lunchStart: elements.lunchStart.value,
-    lunchEnd: elements.lunchEnd.value
+    lunchEnd: elements.lunchEnd.value,
+    gestt
   };
   const errors = validateEntry(entry);
   if (errors.length > 0) {
@@ -822,6 +836,29 @@ function handleHistoryClick(event) {
     renderAll();
     showToast('Journée supprimée.');
   }
+}
+
+function handleHistoryChange(event) {
+  const checkbox = event.target.closest('input[data-gestt-date]');
+  if (!checkbox) {
+    return;
+  }
+  const date = checkbox.dataset.gesttDate;
+  const entry = data.entries[date];
+  if (!entry) {
+    return;
+  }
+  const previousData = data;
+  const entries = { ...data.entries, [date]: { ...entry, gestt: checkbox.checked } };
+  data = { ...data, entries };
+  if (!saveData()) {
+    data = previousData;
+    renderAll();
+    showToast('La mise à jour de GESTT a échoué.');
+    return;
+  }
+  renderAll();
+  showToast(checkbox.checked ? 'GESTT coché pour cette journée.' : 'GESTT décoché pour cette journée.');
 }
 
 function handleAgendaClick(event) {
@@ -1050,6 +1087,7 @@ function initialize() {
   elements.continuousDay.addEventListener('change', toggleLunchFields);
   elements.cancelEdit.addEventListener('click', resetEntryForm);
   elements.historyList.addEventListener('click', handleHistoryClick);
+  elements.historyList.addEventListener('change', handleHistoryChange);
   elements.agendaGrid.addEventListener('click', handleAgendaClick);
   elements.currentLeave.addEventListener('click', handleLeaveClick);
   elements.leaveForm.addEventListener('submit', handleLeaveSubmit);

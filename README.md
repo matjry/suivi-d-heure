@@ -25,6 +25,7 @@ Cet aperçu utilise des données fictives et présente une version antérieure �
 - Totaux pour la semaine du lundi au dimanche et pour le mois.
 - HS calculées dès l’enregistrement : dépassement journalier, dépassement hebdomadaire, ou heures majorées à 150 % les jours de repos et fériés.
 - Historique regroupé par semaine et export CSV des journées travaillées.
+- Suivi **GESTT** par journée : case dans l’onglet Totaux, pastille vert foncé si remplie et pastille rouge si non cochée dans l’agenda.
 - Réglages du contrat, de la conversion des congés, des quotas annuels et du solde initial HS de chaque année.
 - Installation sur l’écran d’accueil et fonctionnement hors ligne.
 
@@ -99,7 +100,7 @@ Les anciennes saisies décimales comme `7,5` ou `202.1` restent acceptées. Les 
 1. Ouvrir l’onglet **Réglages** pour vérifier le contrat de **39:00**, la semaine A de référence, la conversion des congés, les quotas et, si nécessaire, le solde initial HS de l’année.
 2. Dans l’onglet **Agenda**, toucher un jour pour afficher son horaire prévu.
 3. Vérifier les heures préremplies dans le formulaire **Enregistrer une journée**, les modifier si nécessaire, puis toucher **Enregistrer**. Utiliser la carte **Saisir un congé** située en dessous pour ajouter une absence.
-4. Consulter l’onglet **Compteurs** pour les soldes et l’onglet **Totaux** pour les synthèses et l’historique. Utiliser **Exporter CSV** pour obtenir une copie des journées travaillées saisies.
+4. Consulter l’onglet **Compteurs** pour les soldes et l’onglet **Totaux** pour les synthèses et l’historique. Cocher **GESTT** sur chaque journée saisie lorsque le logiciel GESTT est rempli ; la pastille de la date devient vert foncé dans l’agenda. Utiliser **Exporter CSV** pour obtenir une copie des journées travaillées saisies.
 
 Les données sont enregistrées dans le stockage local du navigateur. Elles ne sont envoyées à aucun serveur. Effacer les données du site dans Chrome les supprime également.
 
