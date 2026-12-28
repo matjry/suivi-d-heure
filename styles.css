@@ -578,6 +578,310 @@ noscript {
   text-align: center;
 }
 
+.agenda-card {
+  padding: 18px;
+  scroll-margin-top: 16px;
+}
+
+.agenda-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.agenda-title {
+  text-align: center;
+}
+
+.agenda-title h2,
+.agenda-title p {
+  margin: 0;
+}
+
+.agenda-title h2 {
+  font-size: 1.3rem;
+}
+
+#agendaMonth {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.86rem;
+  text-transform: capitalize;
+}
+
+.agenda-nav {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0 0 3px;
+  color: var(--primary);
+  background: var(--accent);
+  border: 1px solid #c7d8f0;
+  border-radius: 12px;
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+.agenda-weekdays,
+.agenda-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.agenda-weekdays {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.agenda-day {
+  position: relative;
+  min-width: 0;
+  min-height: 52px;
+  padding: 7px 2px 9px;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid #e3e9f2;
+  border-radius: 10px;
+  font: inherit;
+  text-align: center;
+}
+
+button.agenda-day {
+  cursor: pointer;
+}
+
+.agenda-day.empty {
+  visibility: hidden;
+}
+
+.agenda-day .day-number {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 750;
+}
+
+.agenda-day .day-status-label {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.56rem;
+  font-weight: 800;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.agenda-day.work::after {
+  position: absolute;
+  right: 7px;
+  bottom: 4px;
+  left: 7px;
+  height: 3px;
+  background: #d92d20;
+  border-radius: 999px;
+  content: "";
+}
+
+.agenda-day.holiday {
+  background: #fff3bf;
+  border-color: #e7c84e;
+}
+
+.agenda-day.leave-full {
+  color: #116149;
+  background: #e7f6ef;
+  border-color: #8bc7ae;
+}
+
+.agenda-day.leave-am {
+  background: linear-gradient(to bottom, #e7f6ef 0%, #e7f6ef 50%, #fff 50%, #fff 100%);
+  border-color: #8bc7ae;
+}
+
+.agenda-day.leave-pm {
+  background: linear-gradient(to bottom, #fff 0%, #fff 50%, #e7f6ef 50%, #e7f6ef 100%);
+  border-color: #8bc7ae;
+}
+
+.agenda-day.selected {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.agenda-day.today .day-number {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.entry-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  background: var(--primary);
+  border-radius: 50%;
+}
+
+.agenda-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 13px;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+
+.agenda-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend-mark {
+  position: relative;
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  background: #fff;
+  border: 1px solid #d6deea;
+  border-radius: 4px;
+}
+
+.legend-mark.work::after {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  left: 2px;
+  height: 2px;
+  background: #d92d20;
+  content: "";
+}
+
+.legend-mark.holiday {
+  background: #fff3bf;
+  border-color: #e7c84e;
+}
+
+.legend-mark.leave {
+  background: #e7f6ef;
+  border-color: #8bc7ae;
+}
+
+.legend-mark.half {
+  background: linear-gradient(to bottom, #e7f6ef 50%, #fff 50%);
+  border-color: #8bc7ae;
+}
+
+.day-details {
+  margin-top: 16px;
+  padding-top: 15px;
+  border-top: 1px solid var(--border);
+}
+
+.day-details-heading h3,
+.day-details-heading p {
+  margin: 0;
+}
+
+.day-details-heading h3 {
+  font-size: 0.98rem;
+  text-transform: capitalize;
+}
+
+#selectedDayStatus {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.selected-day-schedule {
+  margin-top: 7px !important;
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.leave-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 13px;
+}
+
+.leave-actions button {
+  min-height: 42px;
+  padding: 8px;
+  color: var(--primary);
+  background: var(--accent);
+  border: 1px solid #c7d8f0;
+  border-radius: 9px;
+  font-size: 0.72rem;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+.leave-actions .remove-leave {
+  grid-column: 1 / -1;
+  color: var(--danger);
+  background: #fff;
+  border-color: #e4b7b2;
+}
+
+.agenda-note,
+.schedule-hint {
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.agenda-note {
+  margin: 14px 0 0;
+}
+
+.schedule-hint {
+  margin: 0;
+  color: var(--primary);
+  font-weight: 650;
+}
+
+.schedule-hint:empty {
+  display: none;
+}
+
+.settings-schedule {
+  display: grid;
+  gap: 15px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.schedule-pattern {
+  padding: 12px 13px;
+  background: #f7f9fc;
+  border-radius: 10px;
+}
+
+.schedule-pattern p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.schedule-pattern p + p {
+  margin-top: 7px;
+}
+
 @media (max-width: 390px) {
   .summary-grid {
     grid-template-columns: 1fr;

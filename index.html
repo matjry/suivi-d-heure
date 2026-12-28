@@ -27,6 +27,42 @@
   </header>
 
   <main class="container main-content">
+    <section class="card agenda-card" aria-labelledby="agendaTitle">
+      <div class="agenda-topbar">
+        <button id="previousMonth" class="agenda-nav" type="button" aria-label="Mois précédent">‹</button>
+        <div class="agenda-title">
+          <p class="eyebrow">Accueil</p>
+          <h2 id="agendaTitle">Agenda</h2>
+          <p id="agendaMonth"></p>
+        </div>
+        <button id="nextMonth" class="agenda-nav" type="button" aria-label="Mois suivant">›</button>
+      </div>
+      <div class="agenda-weekdays" aria-hidden="true">
+        <span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span>
+      </div>
+      <div id="agendaGrid" class="agenda-grid" role="group" aria-label="Jours du mois"></div>
+      <div class="agenda-legend" aria-label="Légende">
+        <span><i class="legend-mark work"></i>Travaillé</span>
+        <span><i class="legend-mark holiday"></i>Férié</span>
+        <span><i class="legend-mark leave"></i>Congé</span>
+        <span><i class="legend-mark half"></i>Demi-journée</span>
+      </div>
+      <div id="dayDetails" class="day-details">
+        <div class="day-details-heading">
+          <h3 id="selectedDateLabel"></h3>
+          <p id="selectedDayStatus"></p>
+          <p id="selectedDaySchedule" class="selected-day-schedule"></p>
+        </div>
+        <div class="leave-actions" aria-label="Gérer les congés">
+          <button type="button" data-leave="full">Congé entier</button>
+          <button type="button" data-leave="am">Demi-journée matin</button>
+          <button type="button" data-leave="pm">Demi-journée après-midi</button>
+          <button type="button" data-leave="remove" class="remove-leave">Retirer le congé</button>
+        </div>
+      </div>
+      <p class="agenda-note">Les horaires prévus ne sont comptés dans les totaux qu’après enregistrement de la journée.</p>
+    </section>
+
     <section aria-labelledby="overviewTitle">
       <div class="section-heading">
         <div>
@@ -64,6 +100,7 @@
           <div class="field full-width">
             <label for="entryDate">Date</label>
             <input id="entryDate" name="date" type="date" required>
+            <p id="scheduleHint" class="schedule-hint" aria-live="polite"></p>
           </div>
           <div class="field">
             <label for="startTime">Heure d’arrivée</label>
@@ -137,6 +174,31 @@
             <input id="weeklyHours" type="number" min="0" max="168" step="0.25" inputmode="decimal" required>
             <small>Exemple : 35 pour 35 h.</small>
           </div>
+        </div>
+        <div class="settings-schedule">
+          <label class="checkbox-row" for="scheduleEnabled">
+            <input id="scheduleEnabled" type="checkbox">
+            <span>
+              <strong>Activer les semaines alternées</strong>
+              <small>Préremplir les horaires selon les semaines A et B.</small>
+            </span>
+          </label>
+          <div class="field">
+            <label for="referenceWeek">Semaine A de référence</label>
+            <input id="referenceWeek" type="date">
+            <small>Choisissez n’importe quelle date de la première semaine A. L’alternance est calculée dans les deux sens.</small>
+          </div>
+          <div class="schedule-pattern">
+            <p><strong>Semaine A</strong> : lun–ven 08:00–18:00, pause 12:00–14:00 ; sam 09:50–13:00 puis 13:45–18:00.</p>
+            <p><strong>Semaine B</strong> : lun–jeu 08:00–18:00 ; ven 08:00–17:25, pause 12:00–14:00 ; pas de samedi.</p>
+          </div>
+          <label class="checkbox-row" for="frenchHolidays">
+            <input id="frenchHolidays" type="checkbox">
+            <span>
+              <strong>Jours fériés français (métropole)</strong>
+              <small>Les afficher en jaune et ne pas préremplir d’horaire ces jours-là.</small>
+            </span>
+          </label>
         </div>
         <p id="settingsError" class="form-error" role="alert" hidden></p>
         <button class="button secondary-button" type="submit">Enregistrer les réglages</button>

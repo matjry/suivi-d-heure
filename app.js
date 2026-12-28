@@ -4,6 +4,9 @@ import {
   createCsv,
   formatDuration,
   formatSignedDuration,
+  getFrenchHoliday,
+  getMonthGrid,
+  getSchedule,
   getWeekStart,
   hoursToMinutes,
   isDateKey,
@@ -13,6 +16,11 @@ import {
 } from './core.js';
 
 const STORAGE_KEY = 'suivi-heures:v1';
+const LEAVE_LABELS = {
+  full: 'Congé — journée entière',
+  am: 'Congé — demi-journée le matin',
+  pm: 'Congé — demi-journée l’après-midi'
+};
 const byId = (id) => document.getElementById(id);
 const elements = {
   entryForm: byId('entryForm'),
@@ -23,9 +31,18 @@ const elements = {
   lunchFields: byId('lunchFields'),
   lunchStart: byId('lunchStart'),
   lunchEnd: byId('lunchEnd'),
+  scheduleHint: byId('scheduleHint'),
   formError: byId('formError'),
   submitButton: byId('submitButton'),
   cancelEdit: byId('cancelEdit'),
+  agendaMonth: byId('agendaMonth'),
+  agendaGrid: byId('agendaGrid'),
+  previousMonth: byId('previousMonth'),
+  nextMonth: byId('nextMonth'),
+  dayDetails: byId('dayDetails'),
+  selectedDateLabel: byId('selectedDateLabel'),
+  selectedDayStatus: byId('selectedDayStatus'),
+  selectedDaySchedule: byId('selectedDaySchedule'),
   summaryReference: byId('summaryReference'),
   summaryWeekTitle: byId('summaryWeekTitle'),
   summaryWeekTotal: byId('summaryWeekTotal'),
@@ -41,6 +58,9 @@ const elements = {
   settingsForm: byId('settingsForm'),
   dailyHours: byId('dailyHours'),
   weeklyHours: byId('weeklyHours'),
+  scheduleEnabled: byId('scheduleEnabled'),
+  referenceWeek: byId('referenceWeek'),
+  frenchHolidays: byId('frenchHolidays'),
   settingsError: byId('settingsError'),
   installButton: byId('installButton'),
   networkStatus: byId('networkStatus'),
@@ -49,30 +69,50 @@ const elements = {
 
 let data = loadData();
 let editingDate = null;
+let selectedDate = localDateKey();
+let agendaCursor = `${selectedDate.slice(0, 7)}-01`;
 let installPrompt = null;
 let toastTimer = null;
 
 function freshData() {
-  return { settings: { ...DEFAULT_SETTINGS }, entries: {} };
+  const today = localDateKey();
+  return {
+    settings: {
+      ...DEFAULT_SETTINGS,
+      scheduleEnabled: true,
+      referenceWeek: getWeekStart(today),
+      frenchHolidays: true
+    },
+    entries: {},
+    leaves: {}
+  };
 }
 
 function loadData() {
+  const defaults = freshData();
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
     if (!parsed || typeof parsed !== 'object') {
-      return freshData();
+      return defaults;
     }
     const dailyMinutes = Number(parsed.settings?.dailyMinutes);
     const weeklyMinutes = Number(parsed.settings?.weeklyMinutes);
+    const leaves = parsed.leaves && typeof parsed.leaves === 'object' && !Array.isArray(parsed.leaves)
+      ? Object.fromEntries(Object.entries(parsed.leaves).filter(([date, value]) => isDateKey(date) && Object.hasOwn(LEAVE_LABELS, value)))
+      : {};
     return {
       settings: {
         dailyMinutes: Number.isFinite(dailyMinutes) && dailyMinutes >= 0 ? dailyMinutes : DEFAULT_SETTINGS.dailyMinutes,
-        weeklyMinutes: Number.isFinite(weeklyMinutes) && weeklyMinutes >= 0 ? weeklyMinutes : DEFAULT_SETTINGS.weeklyMinutes
+        weeklyMinutes: Number.isFinite(weeklyMinutes) && weeklyMinutes >= 0 ? weeklyMinutes : DEFAULT_SETTINGS.weeklyMinutes,
+        scheduleEnabled: typeof parsed.settings?.scheduleEnabled === 'boolean' ? parsed.settings.scheduleEnabled : defaults.settings.scheduleEnabled,
+        referenceWeek: isDateKey(parsed.settings?.referenceWeek) ? parsed.settings.referenceWeek : defaults.settings.referenceWeek,
+        frenchHolidays: typeof parsed.settings?.frenchHolidays === 'boolean' ? parsed.settings.frenchHolidays : defaults.settings.frenchHolidays
       },
-      entries: parsed.entries && typeof parsed.entries === 'object' && !Array.isArray(parsed.entries) ? parsed.entries : {}
+      entries: parsed.entries && typeof parsed.entries === 'object' && !Array.isArray(parsed.entries) ? parsed.entries : {},
+      leaves
     };
   } catch {
-    return freshData();
+    return defaults;
   }
 }
 
@@ -123,6 +163,15 @@ function formatDate(dateKey) {
   }).format(new Date(`${dateKey}T12:00:00`));
 }
 
+function formatFullDate(dateKey) {
+  return new Intl.DateTimeFormat('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  }).format(new Date(`${dateKey}T12:00:00`));
+}
+
 function formatShortDate(dateKey) {
   return new Intl.DateTimeFormat('fr-FR', {
     day: 'numeric',
@@ -140,6 +189,30 @@ function formatMonth(monthKey) {
 
 function validEntries() {
   return Object.values(data.entries).filter((entry) => isDateKey(entry.date) && validateEntry(entry).length === 0);
+}
+
+function getDayInfo(date) {
+  const actual = data.entries[date] && validateEntry(data.entries[date]).length === 0 ? data.entries[date] : null;
+  const schedule = getSchedule(date, data.settings);
+  const holiday = data.settings.frenchHolidays ? getFrenchHoliday(date) : null;
+  const leave = data.leaves[date] || null;
+  return {
+    date,
+    actual,
+    schedule,
+    holiday,
+    leave,
+    work: Boolean(actual || schedule?.entry)
+  };
+}
+
+function scheduleText(schedule) {
+  if (!schedule) {
+    return '';
+  }
+  const periods = schedule.periods.map(([start, end]) => `${start}–${end}`).join(' puis ');
+  const pause = schedule.pause ? ` • Pause ${schedule.pause[0]}–${schedule.pause[1]}` : '';
+  return `Semaine ${schedule.week}${periods ? ` — ${periods}${pause}` : ' — repos'}`;
 }
 
 function renderSummary() {
@@ -161,6 +234,70 @@ function renderSummary() {
     ? `${formatSignedDuration(month.dailyOvertimeMinutes)} de dépassement journalier`
     : 'Aucun dépassement journalier';
   elements.summaryMonthOvertime.classList.toggle('has-overtime', month.dailyOvertimeMinutes > 0);
+}
+
+function renderDayDetails() {
+  const info = getDayInfo(selectedDate);
+  const statuses = [];
+  if (info.holiday) {
+    statuses.push(`Férié : ${info.holiday}`);
+  }
+  if (info.leave) {
+    statuses.push(LEAVE_LABELS[info.leave]);
+  }
+  if (info.actual) {
+    statuses.push(`Journée saisie : ${formatDuration(calculateEntry(info.actual, data.settings.dailyMinutes).workedMinutes)}`);
+  }
+  if (statuses.length === 0) {
+    statuses.push(info.work ? 'Jour de travail prévu' : 'Jour non travaillé');
+  }
+  elements.selectedDateLabel.textContent = formatFullDate(selectedDate);
+  elements.selectedDayStatus.textContent = statuses.join(' • ');
+  elements.selectedDaySchedule.textContent = info.holiday || info.leave === 'full'
+    ? 'Aucun horaire prérempli.'
+    : scheduleText(info.schedule) || (info.actual ? `Horaire saisi : ${info.actual.start}–${info.actual.end}` : 'Aucun horaire alterné configuré.');
+}
+
+function renderAgenda() {
+  const monthKey = agendaCursor.slice(0, 7);
+  const today = localDateKey();
+  elements.agendaMonth.textContent = formatMonth(monthKey);
+  elements.agendaGrid.innerHTML = getMonthGrid(monthKey).map((date) => {
+    if (!date.startsWith(monthKey)) {
+      return '<span class="agenda-day empty" aria-hidden="true"></span>';
+    }
+    const info = getDayInfo(date);
+    const classes = ['agenda-day'];
+    let label = '';
+    let status = 'Jour non travaillé';
+    if (info.holiday) {
+      classes.push('holiday');
+      label = 'Férié';
+      status = `Férié : ${info.holiday}`;
+    } else if (info.leave) {
+      classes.push(`leave-${info.leave}`);
+      label = info.leave === 'full' ? 'Congé' : info.leave === 'am' ? 'AM' : 'PM';
+      status = LEAVE_LABELS[info.leave];
+    } else if (info.work) {
+      status = 'Jour travaillé';
+    }
+    if (info.work && !info.holiday && info.leave !== 'full') {
+      classes.push('work');
+    }
+    if (date === selectedDate) {
+      classes.push('selected');
+    }
+    if (date === today) {
+      classes.push('today');
+    }
+    const aria = `${formatDate(date)} : ${status}`;
+    return `<button type="button" class="${classes.join(' ')}" data-agenda-date="${date}" aria-label="${escapeHtml(aria)}" aria-pressed="${date === selectedDate}">
+      <span class="day-number">${Number(date.slice(-2))}</span>
+      ${label ? `<span class="day-status-label">${label}</span>` : ''}
+      ${info.actual ? '<span class="entry-dot" aria-hidden="true"></span>' : ''}
+    </button>`;
+  }).join('');
+  renderDayDetails();
 }
 
 function renderEntry(entry) {
@@ -227,11 +364,15 @@ function renderHistory() {
 function renderAll() {
   renderSummary();
   renderHistory();
+  renderAgenda();
 }
 
 function renderSettings() {
   elements.dailyHours.value = String(data.settings.dailyMinutes / 60);
   elements.weeklyHours.value = String(data.settings.weeklyMinutes / 60);
+  elements.scheduleEnabled.checked = data.settings.scheduleEnabled;
+  elements.referenceWeek.value = data.settings.referenceWeek;
+  elements.frenchHolidays.checked = data.settings.frenchHolidays;
 }
 
 function toggleLunchFields() {
@@ -243,15 +384,103 @@ function toggleLunchFields() {
   elements.lunchEnd.required = !continuous;
 }
 
+function plannedEntry(date) {
+  const info = getDayInfo(date);
+  if (info.holiday || info.leave === 'full' || !info.schedule?.entry) {
+    return null;
+  }
+  const entry = { ...info.schedule.entry };
+  if (!info.leave) {
+    return entry;
+  }
+  const { periods, pause } = info.schedule;
+  if (info.leave === 'am') {
+    entry.start = periods.length > 1 ? periods[1][0] : pause?.[1] || periods[0][0];
+    entry.end = periods[periods.length - 1][1];
+  } else {
+    entry.start = periods[0][0];
+    entry.end = periods.length > 1 ? periods[0][1] : pause?.[0] || periods[periods.length - 1][1];
+  }
+  entry.continuous = true;
+  entry.lunchStart = '';
+  entry.lunchEnd = '';
+  return entry;
+}
+
+function updateScheduleHint() {
+  const date = elements.entryDate.value;
+  if (!isDateKey(date)) {
+    elements.scheduleHint.textContent = '';
+    return;
+  }
+  const info = getDayInfo(date);
+  const hints = [];
+  if (info.holiday) {
+    hints.push(`Férié : ${info.holiday}`);
+  }
+  if (info.leave) {
+    hints.push(LEAVE_LABELS[info.leave]);
+  }
+  const scheduled = scheduleText(info.schedule);
+  if (scheduled && !info.holiday && info.leave !== 'full') {
+    hints.push(scheduled);
+  }
+  if (info.actual) {
+    hints.push('Journée déjà enregistrée');
+  }
+  elements.scheduleHint.textContent = hints.join(' • ');
+}
+
+function applyDateToForm(date) {
+  if (!isDateKey(date)) {
+    return;
+  }
+  const entry = data.entries[date] || plannedEntry(date);
+  elements.startTime.value = entry?.start || '';
+  elements.endTime.value = entry?.end || '';
+  elements.continuousDay.checked = Boolean(entry?.continuous);
+  elements.lunchStart.value = entry?.lunchStart || '';
+  elements.lunchEnd.value = entry?.lunchEnd || '';
+  toggleLunchFields();
+  updateScheduleHint();
+  renderSummary();
+}
+
+function selectDate(date, updateForm = true) {
+  if (!isDateKey(date)) {
+    return;
+  }
+  selectedDate = date;
+  agendaCursor = `${date.slice(0, 7)}-01`;
+  if (updateForm) {
+    elements.entryDate.value = date;
+    if (!editingDate) {
+      applyDateToForm(date);
+    } else {
+      updateScheduleHint();
+      renderSummary();
+    }
+  }
+  renderAgenda();
+}
+
+function changeMonth(amount) {
+  const date = new Date(`${agendaCursor}T00:00:00Z`);
+  date.setUTCMonth(date.getUTCMonth() + amount);
+  agendaCursor = date.toISOString().slice(0, 10);
+  selectedDate = agendaCursor;
+  renderAgenda();
+}
+
 function resetEntryForm() {
   editingDate = null;
   elements.entryForm.reset();
-  elements.entryDate.value = localDateKey();
+  const today = localDateKey();
+  elements.entryDate.value = today;
   elements.submitButton.textContent = 'Enregistrer';
   elements.cancelEdit.hidden = true;
   clearError(elements.formError);
-  toggleLunchFields();
-  renderSummary();
+  selectDate(today, true);
 }
 
 function startEdit(date) {
@@ -270,6 +499,8 @@ function startEdit(date) {
   elements.cancelEdit.hidden = false;
   clearError(elements.formError);
   toggleLunchFields();
+  selectDate(date, false);
+  updateScheduleHint();
   renderSummary();
   elements.entryForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -340,27 +571,83 @@ function handleHistoryClick(event) {
   }
 }
 
+function handleAgendaClick(event) {
+  const button = event.target.closest('button[data-agenda-date]');
+  if (button) {
+    selectDate(button.dataset.agendaDate, true);
+  }
+}
+
+function handleLeaveClick(event) {
+  const button = event.target.closest('button[data-leave]');
+  if (!button) {
+    return;
+  }
+  const value = button.dataset.leave;
+  const info = getDayInfo(selectedDate);
+  if (value !== 'remove' && info.holiday) {
+    showToast('Ce jour est déjà férié.');
+    return;
+  }
+  if (value === 'remove' && !info.leave) {
+    showToast('Aucun congé à retirer pour cette date.');
+    return;
+  }
+
+  const previousData = data;
+  const leaves = { ...data.leaves };
+  if (value === 'remove') {
+    delete leaves[selectedDate];
+  } else {
+    leaves[selectedDate] = value;
+  }
+  data = { ...data, leaves };
+  if (!saveData()) {
+    data = previousData;
+    showToast('Impossible d’enregistrer le congé.');
+    return;
+  }
+  if (!editingDate) {
+    applyDateToForm(selectedDate);
+  }
+  renderAll();
+  showToast(value === 'remove' ? 'Congé retiré.' : 'Congé ajouté à l’agenda.');
+}
+
 function handleSettingsSubmit(event) {
   event.preventDefault();
   const dailyMinutes = hoursToMinutes(elements.dailyHours.value);
   const weeklyMinutes = hoursToMinutes(elements.weeklyHours.value);
+  const scheduleEnabled = elements.scheduleEnabled.checked;
+  const referenceWeek = elements.referenceWeek.value;
+  const frenchHolidays = elements.frenchHolidays.checked;
   if (dailyMinutes === null || dailyMinutes <= 0 || dailyMinutes > 1440) {
-    showError(elements.settingsError, 'Saisissez une durée quotidienne entre 0 et 24 heures.');
+    showError(elements.settingsError, 'Saisissez une durée quotidienne supérieure à zéro et ne dépassant pas 24 heures.');
     return;
   }
   if (weeklyMinutes === null || weeklyMinutes <= 0) {
     showError(elements.settingsError, 'Saisissez une durée hebdomadaire supérieure à zéro.');
     return;
   }
+  if (scheduleEnabled && !isDateKey(referenceWeek)) {
+    showError(elements.settingsError, 'Choisissez une date valide pour la semaine A de référence.');
+    return;
+  }
 
   const previousData = data;
-  data = { ...data, settings: { dailyMinutes, weeklyMinutes } };
+  data = {
+    ...data,
+    settings: { ...data.settings, dailyMinutes, weeklyMinutes, scheduleEnabled, referenceWeek, frenchHolidays }
+  };
   if (!saveData()) {
     data = previousData;
     showError(elements.settingsError, 'Impossible d’enregistrer les réglages sur cet appareil.');
     return;
   }
   clearError(elements.settingsError);
+  if (!editingDate) {
+    applyDateToForm(elements.entryDate.value);
+  }
   renderAll();
   showToast('Réglages enregistrés.');
 }
@@ -403,17 +690,22 @@ async function handleInstall() {
 }
 
 function initialize() {
-  elements.entryDate.value = localDateKey();
+  const today = localDateKey();
+  elements.entryDate.value = today;
   renderSettings();
-  toggleLunchFields();
+  applyDateToForm(today);
   renderAll();
   updateNetworkStatus();
 
   elements.entryForm.addEventListener('submit', handleEntrySubmit);
-  elements.entryDate.addEventListener('input', renderSummary);
+  elements.entryDate.addEventListener('input', () => selectDate(elements.entryDate.value, true));
   elements.continuousDay.addEventListener('change', toggleLunchFields);
   elements.cancelEdit.addEventListener('click', resetEntryForm);
   elements.historyList.addEventListener('click', handleHistoryClick);
+  elements.agendaGrid.addEventListener('click', handleAgendaClick);
+  elements.dayDetails.addEventListener('click', handleLeaveClick);
+  elements.previousMonth.addEventListener('click', () => changeMonth(-1));
+  elements.nextMonth.addEventListener('click', () => changeMonth(1));
   elements.settingsForm.addEventListener('submit', handleSettingsSubmit);
   elements.exportButton.addEventListener('click', exportCsv);
   elements.installButton.addEventListener('click', handleInstall);

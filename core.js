@@ -42,6 +42,106 @@ export function getWeekStart(dateKey) {
   return addDays(dateKey, -daysSinceMonday);
 }
 
+export function getAlternatingWeek(dateKey, referenceWeek) {
+  if (!isDateKey(dateKey) || !isDateKey(referenceWeek)) {
+    return null;
+  }
+  const weekStart = getWeekStart(dateKey);
+  const referenceStart = getWeekStart(referenceWeek);
+  const difference = Date.parse(`${weekStart}T00:00:00Z`) - Date.parse(`${referenceStart}T00:00:00Z`);
+  const weekDifference = Math.round(difference / 604800000);
+  return ((weekDifference % 2) + 2) % 2 === 0 ? 'A' : 'B';
+}
+
+export function getSchedule(dateKey, settings = {}) {
+  if (!settings.scheduleEnabled || !isDateKey(dateKey)) {
+    return null;
+  }
+  const week = getAlternatingWeek(dateKey, settings.referenceWeek);
+  if (!week) {
+    return null;
+  }
+  const day = new Date(`${dateKey}T00:00:00Z`).getUTCDay();
+  let periods = [];
+  let pause = null;
+
+  if (week === 'A' && day >= 1 && day <= 5) {
+    periods = [['08:00', '18:00']];
+    pause = ['12:00', '14:00'];
+  } else if (week === 'A' && day === 6) {
+    periods = [['09:50', '13:00'], ['13:45', '18:00']];
+    pause = ['13:00', '13:45'];
+  } else if (week === 'B' && day >= 1 && day <= 4) {
+    periods = [['08:00', '18:00']];
+    pause = ['12:00', '14:00'];
+  } else if (week === 'B' && day === 5) {
+    periods = [['08:00', '17:25']];
+    pause = ['12:00', '14:00'];
+  }
+
+  const entry = periods.length > 0 ? {
+    date: dateKey,
+    start: periods[0][0],
+    end: periods[periods.length - 1][1],
+    continuous: false,
+    lunchStart: pause[0],
+    lunchEnd: pause[1]
+  } : null;
+  return { week, periods, pause, entry };
+}
+
+function easterSunday(year) {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+export function getFrenchHoliday(dateKey) {
+  if (!isDateKey(dateKey)) {
+    return null;
+  }
+  const year = Number(dateKey.slice(0, 4));
+  const easter = easterSunday(year);
+  const holidays = {
+    [`${year}-01-01`]: 'Jour de l’an',
+    [addDays(easter, 1)]: 'Lundi de Pâques',
+    [`${year}-05-01`]: 'Fête du Travail',
+    [`${year}-05-08`]: 'Victoire 1945',
+    [addDays(easter, 39)]: 'Ascension',
+    [addDays(easter, 50)]: 'Lundi de Pentecôte',
+    [`${year}-07-14`]: 'Fête nationale',
+    [`${year}-08-15`]: 'Assomption',
+    [`${year}-11-01`]: 'Toussaint',
+    [`${year}-11-11`]: 'Armistice 1918',
+    [`${year}-12-25`]: 'Noël'
+  };
+  return holidays[dateKey] || null;
+}
+
+export function getMonthGrid(monthKey) {
+  if (typeof monthKey !== 'string' || !/^\d{4}-\d{2}$/.test(monthKey)) {
+    throw new RangeError('Mois invalide');
+  }
+  const firstDay = `${monthKey}-01`;
+  if (!isDateKey(firstDay)) {
+    throw new RangeError('Mois invalide');
+  }
+  const start = getWeekStart(firstDay);
+  return Array.from({ length: 42 }, (_, index) => addDays(start, index));
+}
+
 export function formatDuration(minutes) {
   const rounded = Math.round(Number(minutes) || 0);
   const sign = rounded < 0 ? '-' : '';
