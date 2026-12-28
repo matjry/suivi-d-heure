@@ -34,6 +34,14 @@ const CONTRACT_VERSION = 2;
 const HS_BALANCE_VERSION = 2;
 const byId = (id) => document.getElementById(id);
 const elements = {
+  tabAgenda: byId('tabAgenda'),
+  tabBalances: byId('tabBalances'),
+  tabTotals: byId('tabTotals'),
+  tabSettings: byId('tabSettings'),
+  pageAgenda: byId('pageAgenda'),
+  pageBalances: byId('pageBalances'),
+  pageTotals: byId('pageTotals'),
+  pageSettings: byId('pageSettings'),
   entryForm: byId('entryForm'),
   entryDate: byId('entryDate'),
   startTime: byId('startTime'),
@@ -94,6 +102,22 @@ const elements = {
   networkStatus: byId('networkStatus'),
   toast: byId('toast')
 };
+
+const pages = [
+  { name: 'agenda', tab: elements.tabAgenda, panel: elements.pageAgenda },
+  { name: 'balances', tab: elements.tabBalances, panel: elements.pageBalances },
+  { name: 'totals', tab: elements.tabTotals, panel: elements.pageTotals },
+  { name: 'settings', tab: elements.tabSettings, panel: elements.pageSettings }
+];
+
+function showPage(name) {
+  for (const page of pages) {
+    const active = page.name === name;
+    page.tab.classList.toggle('active', active);
+    page.tab.setAttribute('aria-selected', String(active));
+    page.panel.hidden = !active;
+  }
+}
 
 let data = loadData();
 let editingDate = null;
@@ -716,6 +740,7 @@ function startEdit(date) {
   if (!entry) {
     return;
   }
+  showPage('agenda');
   editingDate = date;
   elements.entryDate.value = entry.date;
   elements.startTime.value = entry.start;
@@ -1003,6 +1028,7 @@ async function handleInstall() {
 function initialize() {
   const today = localDateKey();
   elements.entryDate.value = today;
+  showPage('agenda');
   renderSettings();
   if (!elements.leaveType.value) {
     elements.leaveType.value = 'CA';
@@ -1015,13 +1041,17 @@ function initialize() {
   renderAll();
   updateNetworkStatus();
 
+  elements.tabAgenda.addEventListener('click', () => showPage('agenda'));
+  elements.tabBalances.addEventListener('click', () => showPage('balances'));
+  elements.tabTotals.addEventListener('click', () => showPage('totals'));
+  elements.tabSettings.addEventListener('click', () => showPage('settings'));
   elements.entryForm.addEventListener('submit', handleEntrySubmit);
   elements.entryDate.addEventListener('input', () => selectDate(elements.entryDate.value, true));
   elements.continuousDay.addEventListener('change', toggleLunchFields);
   elements.cancelEdit.addEventListener('click', resetEntryForm);
   elements.historyList.addEventListener('click', handleHistoryClick);
   elements.agendaGrid.addEventListener('click', handleAgendaClick);
-  elements.dayDetails.addEventListener('click', handleLeaveClick);
+  elements.currentLeave.addEventListener('click', handleLeaveClick);
   elements.leaveForm.addEventListener('submit', handleLeaveSubmit);
   elements.leaveType.addEventListener('change', updateLeaveTypeOptions);
   elements.leaveUnit.addEventListener('change', toggleLeaveHours);

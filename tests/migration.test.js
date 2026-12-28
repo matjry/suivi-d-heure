@@ -13,7 +13,12 @@ class FakeElement {
     this.textContent = '';
     this.innerHTML = '';
     this.listeners = {};
+    this.attributes = {};
     this.classList = { toggle: () => {} };
+  }
+
+  setAttribute(name, value) {
+    this.attributes[name] = String(value);
   }
 
   addEventListener(type, listener) {

@@ -96,6 +96,50 @@ button {
   font-size: 0.88rem;
 }
 
+.app-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding-block: 10px;
+  background: rgb(243 246 251 / 96%);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+}
+
+.tab-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.tab-button {
+  min-width: 0;
+  min-height: 46px;
+  padding: 8px 4px;
+  color: var(--muted);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.tab-button.active {
+  color: #fff;
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.tab-button:focus-visible {
+  outline: 3px solid rgb(23 78 166 / 25%);
+  outline-offset: 2px;
+}
+
+.app-page {
+  display: grid;
+  gap: 24px;
+}
+
 .main-content {
   display: grid;
   gap: 24px;
@@ -512,6 +556,10 @@ summary:focus-visible {
 .settings-card summary small,
 .install-help summary small {
   margin-top: 4px;
+}
+
+.settings-heading {
+  padding-top: 18px;
 }
 
 .settings-form {
@@ -960,6 +1008,12 @@ button.agenda-day {
   border-top: 1px solid var(--border);
 }
 
+.leave-card .leave-form {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
 .leave-submit {
   width: 100%;
   margin-top: 13px;
@@ -1023,6 +1077,14 @@ button.agenda-day {
 }
 
 @media (max-width: 390px) {
+  .tab-list {
+    gap: 4px;
+  }
+
+  .tab-button {
+    font-size: 0.7rem;
+  }
+
   .summary-grid {
     grid-template-columns: 1fr;
   }
