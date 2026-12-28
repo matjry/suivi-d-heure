@@ -38,7 +38,8 @@ test('les ressources locales référencées par le HTML existent', () => {
 
   assert.ok(references.length >= 6);
   for (const reference of references) {
-    assert.ok(existsSync(new URL(`../${reference}`, import.meta.url)), `Ressource absente : ${reference}`);
+    const path = reference.split('?')[0];
+    assert.ok(existsSync(new URL(`../${path}`, import.meta.url)), `Ressource absente : ${reference}`);
   }
 });
 
@@ -69,8 +70,20 @@ test('toutes les ressources du cache hors ligne existent', () => {
 
   assert.ok(assets.length >= 8);
   for (const asset of assets) {
-    assert.ok(existsSync(new URL(`../${asset}`, import.meta.url)), `Ressource hors ligne absente : ${asset}`);
+    const path = asset.split('?')[0];
+    assert.ok(existsSync(new URL(`../${path}`, import.meta.url)), `Ressource hors ligne absente : ${asset}`);
   }
+});
+
+test('les versions des ressources correspondent au cache et au pied de page', () => {
+  const worker = read('sw.js');
+  const version = worker.match(/const CACHE_NAME = 'mes-heures-v(\d+)'/)[1];
+
+  assert.ok(html.includes(`./styles.css?v=${version}`));
+  assert.ok(html.includes(`./app.js?v=${version}`));
+  assert.ok(app.includes(`./core.js?v=${version}`));
+  assert.ok(app.includes(`./sw.js?v=${version}`));
+  assert.ok(html.includes(`Version ${version}`));
 });
 
 test('le HTML ne charge aucun script ou style distant', () => {
