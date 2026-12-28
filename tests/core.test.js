@@ -116,7 +116,7 @@ test('summarizeEntries calcule la semaine glissante et le mois sans mélanger le
     continuousEntry('2026-06-22'),
     continuousEntry('2026-05-31')
   ];
-  const summary = summarizeEntries(entries, { dailyMinutes: 420, weeklyMinutes: 1200 }, '2026-06-17');
+  const summary = summarizeEntries(entries, { dailyMinutes: 480, weeklyMinutes: 1200 }, '2026-06-17');
 
   assert.equal(summary.week.start, '2026-06-15');
   assert.equal(summary.week.end, '2026-06-21');
@@ -124,7 +124,7 @@ test('summarizeEntries calcule la semaine glissante et le mois sans mélanger le
   assert.equal(summary.week.overtimeMinutes, 60);
   assert.equal(summary.month.key, '2026-06');
   assert.equal(summary.month.workedMinutes, 1800);
-  assert.equal(summary.month.dailyOvertimeMinutes, 300);
+  assert.equal(summary.month.dailyOvertimeMinutes, 120);
 });
 
 test('summarizeEntries ne compte pas de dépassement hebdomadaire sous le contrat', () => {

@@ -15,15 +15,15 @@ Cet aperçu utilise des données fictives pour illustrer l’interface. Il ne s�
 - Page d’accueil avec agenda mensuel, navigation entre les mois et compteurs annuels.
 - Trait rouge sur les jours travaillés, fériés en jaune et absences colorées avec leur code CA, CAS, HS ou RTT.
 - CA/CAS/RTT uniquement en journée entière ; HS en journée entière, demi-journée ou heures, avec retrait possible.
-- Compteurs CA, CAS, RTT et HS : restant, quota ou heures acquises, et quantité déjà posée.
+- Compteurs CA, CAS, RTT et HS : restant, quota ou heures acquises, solde initial et quantité déjà posée.
 - Alternance automatique de deux semaines types et préremplissage du formulaire.
 - Jours fériés français de métropole calculés automatiquement, option désactivable.
 - Saisie de l’heure d’arrivée et de départ, pause du midi ou journée continue.
 - Modification et suppression des journées enregistrées.
 - Totaux pour la semaine du lundi au dimanche et pour le mois.
-- Dépassement journalier et heures supplémentaires hebdomadaires.
+- HS calculées dès l’enregistrement : dépassement journalier, dépassement hebdomadaire, ou totalité des heures les jours de repos et fériés.
 - Historique regroupé par semaine et export CSV des journées travaillées.
-- Réglages du contrat, de la conversion des congés et des quotas annuels.
+- Réglages du contrat, de la conversion des congés, des quotas annuels et du solde initial HS de chaque année.
 - Installation sur l’écran d’accueil et fonctionnement hors ligne.
 
 ## Semaines alternées
@@ -59,40 +59,36 @@ Les quotas annuels par défaut sont :
 - **CA : 25 jours par an**.
 - **CAS : 2 jours par an**.
 - **RTT : 16 jours par an**.
-- **HS : pas de quota fixe**, le solde additionnant les HS calculées automatiquement et les HS saisies manuellement, puis retranchant les HS posées.
+- **HS : pas de quota fixe**, le solde additionnant les HS calculées automatiquement et le solde initial saisi dans les réglages, puis retranchant les HS posées.
 
 La conversion par défaut est **1 journée de congé = 8 h**. Elle est modifiable dans les réglages, tout comme les quotas. Pour les HS, une demi-journée vaut la moitié de cette valeur. Les absences déjà enregistrées conservent leur durée historique si la conversion change ensuite.
 
 Pour une absence HS en heures, l’heure de fin proposée est réduite du nombre d’heures posées. Si le calcul est incompatible avec la pause ou la journée, l’application demande une saisie manuelle au lieu de produire un total incorrect.
 
-### HS acquises manuellement
-
-Pour ajouter des heures supplémentaires gagnées, cocher **HS acquises** dans le formulaire des congés, saisir le nombre d’heures puis toucher **Ajouter les HS acquises**. Le type et la durée sont alors verrouillés sur HS / heures.
-
-Cette case est différente du type **HS** utilisé pour une absence : une HS posée diminue le solde, tandis qu’une HS acquise l’augmente. Les HS manuelles s’ajoutent aux HS calculées automatiquement. Ne pas saisir manuellement des heures déjà comptées automatiquement. Une saisie manuelle peut être remplacée ou retirée depuis le détail du jour.
-
 Les compteurs fonctionnent ainsi :
 
 - **CA/CAS/RTT restants** = quota annuel converti en heures − absences de ce type posées pendant l’année affichée.
-- **HS restantes** = HS hebdomadaires calculées automatiquement + HS acquises saisies manuellement − HS posées pendant l’année affichée.
+- **HS restantes** = HS calculées automatiquement + solde initial HS de l’année affichée − HS posées pendant cette année.
+- Le **solde initial HS** se saisit dans **Réglages des horaires**, champ **HS déjà acquises**, pour l’année affichée dans l’agenda. Il sert à reprendre les HS déjà acquises avant l’utilisation de l’application ; il ne faut pas y ressaisir les journées déjà enregistrées.
 - Un solde négatif est signalé en rouge.
 
-**Les horaires prévus dans l’agenda ne sont pas comptés dans les totaux.** Seules les journées réellement enregistrées avec le bouton **Enregistrer** alimentent les totaux, l’historique et les HS calculées automatiquement.
+**Les horaires prévus dans l’agenda ne sont pas comptés dans les totaux.** Seules les journées réellement enregistrées avec le bouton **Enregistrer** alimentent les totaux, l’historique et les HS acquises.
 
 ## Règles de calcul
 
 - **Temps travaillé** = heure de départ − heure d’arrivée − pause.
 - **Dépassement journalier** = temps travaillé − contrat quotidien, uniquement lorsque le résultat est positif.
-- **Heures supplémentaires hebdomadaires** = total travaillé du lundi au dimanche − contrat hebdomadaire, uniquement lorsque le résultat est positif.
-- Le total mensuel additionne les temps travaillés et affiche séparément la somme des dépassements journaliers.
+- **Jour de repos ou férié travaillé** = toutes les heures effectuées comptent en HS. La détection des jours de repos utilise les semaines alternées ; les fériés restent pris en compte même si cette alternance est désactivée.
+- **HS hebdomadaires retenues** = maximum entre la somme des HS journalières et le total travaillé du lundi au dimanche − contrat hebdomadaire. Ce maximum évite de compter deux fois les mêmes heures.
+- Le total mensuel additionne les temps travaillés et affiche séparément la somme des HS journalières.
 
 Les durées contractuelles par défaut sont de **8 h par jour** et **39 h par semaine**. Le contrat quotidien reste indépendant et modifiable. Les contrats ne sont pas déduits automatiquement des semaines types.
 
-Ainsi, une journée continue de **08:00 à 18:00** compte 10 h travaillées et produit **2 h de dépassement journalier**. Une journée 08:00–18:00 avec pause 12:00–14:00 compte 8 h et ne produit aucun dépassement. Les HS hebdomadaires restent calculées séparément à partir du contrat de 39 h. Les anciennes données utilisant l’ancien défaut de 7 h sont migrées une fois vers 8 h ; un choix modifié ensuite dans les réglages est préservé.
+Ainsi, une journée continue de **08:00 à 18:00** compte 10 h travaillées et alimente immédiatement le compteur de **2 h de HS**. Une journée 08:00–18:00 avec pause 12:00–14:00 compte 8 h et ne produit aucun dépassement journalier. Le dépassement hebdomadaire reste calculé à partir du contrat de 39 h, sans additionner deux fois les HS journalières. Les anciennes données utilisant l’ancien défaut de 7 h sont migrées une fois vers 8 h ; un choix modifié ensuite dans les réglages est préservé.
 
 ## Utilisation
 
-1. Ouvrir **Réglages des horaires** pour vérifier le contrat de 39 h, la semaine A de référence, la conversion des congés et les quotas.
+1. Ouvrir **Réglages des horaires** pour vérifier le contrat de 39 h, la semaine A de référence, la conversion des congés, les quotas et, si nécessaire, le solde initial HS de l’année.
 2. Dans l’agenda, toucher un jour pour afficher son horaire prévu ou ajouter une absence.
 3. Vérifier les heures préremplies dans le formulaire, les modifier si nécessaire, puis toucher **Enregistrer**.
 4. Consulter les compteurs, les totaux et l’historique. Utiliser **Exporter CSV** pour obtenir une copie des journées travaillées saisies.
