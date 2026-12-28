@@ -28,7 +28,7 @@ class FakeElement {
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
 const elements = new Map(ids.map((id) => [id, new FakeElement(id)]));
-const stored = JSON.stringify({
+let stored = JSON.stringify({
   settings: {
     dailyMinutes: 420,
     weeklyMinutes: 2340,
@@ -37,7 +37,8 @@ const stored = JSON.stringify({
     frenchHolidays: true
   },
   entries: {},
-  leaves: { '2026-05-18': 'am' }
+  leaves: { '2026-05-18': 'am' },
+  hsAcquired: { '2025-06-15': 60 }
 });
 
 globalThis.document = {
@@ -45,7 +46,9 @@ globalThis.document = {
 };
 globalThis.localStorage = {
   getItem: () => stored,
-  setItem: () => {}
+  setItem: (key, value) => {
+    stored = value;
+  }
 };
 globalThis.window = {
   addEventListener: () => {},
@@ -71,4 +74,20 @@ test('une ancienne demi-journée est migrée en HS avec le bon horaire et le bon
   assert.equal(elements.get('quotaCA').value, '25');
   assert.equal(elements.get('quotaCAS').value, '2');
   assert.equal(elements.get('quotaRTT').value, '16');
+});
+
+test('les anciennes HS manuelles deviennent un solde initial annuel sans doublon', () => {
+  elements.get('entryDate').value = '2025-06-15';
+  elements.get('entryDate').listeners.input();
+
+  assert.equal(elements.get('initialHSYear').textContent, '2025');
+  assert.equal(elements.get('initialHS').value, '1');
+  assert.match(elements.get('balancesGrid').innerHTML, /\+1 h 00/);
+  assert.match(elements.get('balancesGrid').innerHTML, /0 h 00 calculées \+ 1 h 00 initiales/);
+
+  elements.get('settingsForm').listeners.submit({ preventDefault: () => {} });
+  const saved = JSON.parse(stored);
+  assert.equal(saved.settings.hsBalanceVersion, 2);
+  assert.equal(saved.settings.hsOpeningByYear['2025'], 60);
+  assert.equal(saved.hsAcquired, undefined);
 });

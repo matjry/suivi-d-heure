@@ -5,6 +5,7 @@ import {
   formatDuration,
   formatSignedDuration,
   getAcquiredOvertime,
+  getEntryHsMinutes,
   getFrenchHoliday,
   getMonthGrid,
   getSchedule,
@@ -28,6 +29,7 @@ const UNIT_LABELS = {
 const DEFAULT_LEAVE_DAY_MINUTES = 480;
 const DEFAULT_QUOTAS = Object.freeze({ CA: 25, CAS: 2, RTT: 16 });
 const CONTRACT_VERSION = 2;
+const HS_BALANCE_VERSION = 2;
 const byId = (id) => document.getElementById(id);
 const elements = {
   entryForm: byId('entryForm'),
@@ -51,8 +53,6 @@ const elements = {
   selectedDayStatus: byId('selectedDayStatus'),
   selectedDaySchedule: byId('selectedDaySchedule'),
   leaveForm: byId('leaveForm'),
-  hsAcquired: byId('hsAcquired'),
-  leaveSubmit: byId('leaveSubmit'),
   leaveType: byId('leaveType'),
   leaveUnit: byId('leaveUnit'),
   leaveHoursField: byId('leaveHoursField'),
@@ -85,6 +85,8 @@ const elements = {
   quotaCA: byId('quotaCA'),
   quotaCAS: byId('quotaCAS'),
   quotaRTT: byId('quotaRTT'),
+  initialHS: byId('initialHS'),
+  initialHSYear: byId('initialHSYear'),
   settingsError: byId('settingsError'),
   installButton: byId('installButton'),
   networkStatus: byId('networkStatus'),
@@ -109,11 +111,12 @@ function freshData() {
       frenchHolidays: true,
       leaveDayMinutes: DEFAULT_LEAVE_DAY_MINUTES,
       quotas: { ...DEFAULT_QUOTAS },
-      contractVersion: CONTRACT_VERSION
+      contractVersion: CONTRACT_VERSION,
+      hsBalanceVersion: HS_BALANCE_VERSION,
+      hsOpeningByYear: {}
     },
     entries: {},
-    leaves: {},
-    hsAcquired: {}
+    leaves: {}
   };
 }
 
@@ -141,6 +144,14 @@ function loadData() {
       type,
       quotaValue(parsed.settings?.quotas?.[type], defaults.settings.quotas[type])
     ]));
+    const hsOpeningByYear = migrateHsOpening(parsed.settings?.hsOpeningByYear);
+    const storedHsBalanceVersion = Number(parsed.settings?.hsBalanceVersion) || 1;
+    if (storedHsBalanceVersion < HS_BALANCE_VERSION) {
+      for (const [date, minutes] of Object.entries(migrateLegacyHsAcquired(parsed.hsAcquired))) {
+        const year = date.slice(0, 4);
+        hsOpeningByYear[year] = (hsOpeningByYear[year] || 0) + minutes;
+      }
+    }
     return {
       settings: {
         dailyMinutes: migratedDailyMinutes,
@@ -150,11 +161,12 @@ function loadData() {
         referenceWeek: isDateKey(parsed.settings?.referenceWeek) ? parsed.settings.referenceWeek : defaults.settings.referenceWeek,
         frenchHolidays: typeof parsed.settings?.frenchHolidays === 'boolean' ? parsed.settings.frenchHolidays : defaults.settings.frenchHolidays,
         leaveDayMinutes,
-        quotas
+        quotas,
+        hsBalanceVersion: HS_BALANCE_VERSION,
+        hsOpeningByYear
       },
       entries: parsed.entries && typeof parsed.entries === 'object' && !Array.isArray(parsed.entries) ? parsed.entries : {},
-      leaves: migrateLeaves(parsed.leaves, leaveDayMinutes),
-      hsAcquired: migrateHsAcquired(parsed.hsAcquired)
+      leaves: migrateLeaves(parsed.leaves, leaveDayMinutes)
     };
   } catch {
     return defaults;
@@ -192,7 +204,17 @@ function migrateLeaves(value, leaveDayMinutes) {
   return leaves;
 }
 
-function migrateHsAcquired(value) {
+function migrateHsOpening(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return {};
+  }
+  return Object.fromEntries(Object.entries(value).filter(([year, minutes]) => {
+    const parsed = Number(minutes);
+    return /^\d{4}$/.test(year) && Number.isFinite(parsed) && parsed >= 0;
+  }).map(([year, minutes]) => [year, Number(minutes)]));
+}
+
+function migrateLegacyHsAcquired(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return {};
   }
@@ -293,7 +315,6 @@ function getDayInfo(date) {
   const holiday = data.settings.frenchHolidays ? getFrenchHoliday(date) : null;
   const leaveEntry = data.leaves[date] || null;
   const leave = leaveEntry?.unit || null;
-  const hsAcquiredMinutes = data.hsAcquired[date] || 0;
   return {
     date,
     actual,
@@ -301,9 +322,19 @@ function getDayInfo(date) {
     holiday,
     leave,
     leaveEntry,
-    hsAcquiredMinutes,
     work: Boolean(actual || schedule?.entry)
   };
+}
+
+function isFullHsDay(info) {
+  return Boolean(
+    info.actual &&
+    (info.holiday || (
+      data.settings.scheduleEnabled &&
+      isDateKey(data.settings.referenceWeek) &&
+      !info.schedule?.entry
+    ))
+  );
 }
 
 function scheduleText(schedule) {
@@ -366,16 +397,14 @@ function renderBalances() {
     };
   });
   const automaticAcquired = getAcquiredOvertime(validEntries(), data.settings, year);
-  const manualAcquired = Object.entries(data.hsAcquired)
-    .filter(([date]) => date.startsWith(year))
-    .reduce((total, [, minutes]) => total + minutes, 0);
-  const acquired = automaticAcquired + manualAcquired;
+  const openingAcquired = data.settings.hsOpeningByYear[year] || 0;
+  const acquired = automaticAcquired + openingAcquired;
   const usedHS = used('HS');
   const remainingHS = acquired - usedHS;
   cards.push({
     type: 'HS',
     value: formatSignedDuration(remainingHS),
-    detail: `restants • ${formatDuration(automaticAcquired)} auto + ${formatDuration(manualAcquired)} manuelles • ${formatDuration(usedHS)} posées`,
+    detail: `restants • ${formatDuration(automaticAcquired)} calculées + ${formatDuration(openingAcquired)} initiales • ${formatDuration(usedHS)} posées`,
     negative: remainingHS < 0
   });
 
@@ -385,7 +414,7 @@ function renderBalances() {
     <span class="balance-value">${escapeHtml(card.value)}</span>
     <p class="balance-detail">${escapeHtml(card.detail)}</p>
   </article>`).join('');
-  elements.balanceNote.textContent = `Conversion : 1 journée = ${formatDuration(data.settings.leaveDayMinutes)}. HS = automatiques + manuelles − posées. Ne saisissez manuellement que des HS non déjà comptées.`;
+  elements.balanceNote.textContent = `Conversion : 1 journée = ${formatDuration(data.settings.leaveDayMinutes)}. HS = calculées + solde initial − posées. Repos et fériés : 100 % des heures.`;
 }
 
 function renderDayDetails() {
@@ -398,11 +427,11 @@ function renderDayDetails() {
   if (info.leaveEntry) {
     statuses.push(leaveDescription(info.leaveEntry));
   }
-  if (info.hsAcquiredMinutes > 0) {
-    statuses.push(`HS acquises manuelles : ${formatDuration(info.hsAcquiredMinutes)}`);
-  }
   if (info.actual) {
     statuses.push(`Journée saisie : ${formatDuration(calculateEntry(info.actual, data.settings.dailyMinutes).workedMinutes)}`);
+  }
+  if (isFullHsDay(info)) {
+    statuses.push('Repos ou férié : toutes les heures comptent en HS');
   }
   if (statuses.length === 0) {
     statuses.push(info.work ? 'Jour de travail prévu' : 'Jour non travaillé');
@@ -410,20 +439,10 @@ function renderDayDetails() {
   elements.selectedDateLabel.textContent = formatFullDate(selectedDate);
   elements.selectedDayStatus.textContent = statuses.join(' • ');
   elements.selectedDaySchedule.textContent = proposedScheduleText(info);
-  const currentItems = [];
-  if (info.leaveEntry) {
-    currentItems.push(`<div class="leave-current-item">
-      <span><strong>${escapeHtml(leaveDescription(info.leaveEntry))}</strong></span>
-      <button type="button" data-remove-leave="${selectedDate}">Retirer</button>
-    </div>`);
-  }
-  if (info.hsAcquiredMinutes > 0) {
-    currentItems.push(`<div class="leave-current-item hs-acquired-item">
-      <span><strong>HS acquises : ${formatDuration(info.hsAcquiredMinutes)}</strong></span>
-      <button type="button" data-remove-hs-acquired="${selectedDate}">Retirer</button>
-    </div>`);
-  }
-  elements.currentLeave.innerHTML = currentItems.join('');
+  elements.currentLeave.innerHTML = info.leaveEntry ? `<div class="leave-current-item">
+    <span><strong>${escapeHtml(leaveDescription(info.leaveEntry))}</strong></span>
+    <button type="button" data-remove-leave="${selectedDate}">Retirer</button>
+  </div>` : '';
 }
 
 function renderAgenda() {
@@ -459,12 +478,11 @@ function renderAgenda() {
     if (date === today) {
       classes.push('today');
     }
-    const aria = `${formatDate(date)} : ${status}${info.hsAcquiredMinutes > 0 ? ` • HS acquises : ${formatDuration(info.hsAcquiredMinutes)}` : ''}`;
+    const aria = `${formatDate(date)} : ${status}`;
     return `<button type="button" class="${classes.join(' ')}" data-agenda-date="${date}" aria-label="${escapeHtml(aria)}" aria-pressed="${date === selectedDate}">
       <span class="day-number">${Number(date.slice(-2))}</span>
       ${label ? `<span class="day-status-label">${label}</span>` : ''}
       ${info.actual ? '<span class="entry-dot" aria-hidden="true"></span>' : ''}
-      ${info.hsAcquiredMinutes > 0 ? '<span class="hs-acquired-dot" aria-hidden="true">+</span>' : ''}
     </button>`;
   }).join('');
   renderDayDetails();
@@ -475,8 +493,9 @@ function renderEntry(entry) {
   const pause = entry.continuous
     ? 'Journée continue'
     : `Pause : ${formatDuration(calculated.pauseMinutes)} (${escapeHtml(entry.lunchStart)}–${escapeHtml(entry.lunchEnd)})`;
-  const overtime = calculated.overtimeMinutes > 0
-    ? `<span class="entry-overtime">${formatSignedDuration(calculated.overtimeMinutes)} de dépassement</span>`
+  const hsMinutes = getEntryHsMinutes(entry, data.settings);
+  const overtime = hsMinutes > 0
+    ? `<span class="entry-overtime">${formatSignedDuration(hsMinutes)} ${isFullHsDay(getDayInfo(entry.date)) ? 'de HS' : 'de dépassement'}</span>`
     : '';
   const date = escapeHtml(entry.date);
 
@@ -514,7 +533,8 @@ function renderHistory() {
 
   elements.historyList.innerHTML = [...groups.entries()].map(([weekStart, weekEntries]) => {
     const workedMinutes = weekEntries.reduce((total, entry) => total + calculateEntry(entry, data.settings.dailyMinutes).workedMinutes, 0);
-    const overtimeMinutes = Math.max(0, workedMinutes - data.settings.weeklyMinutes);
+    const dailyHs = weekEntries.reduce((total, entry) => total + getEntryHsMinutes(entry, data.settings), 0);
+    const overtimeMinutes = Math.max(dailyHs, Math.max(0, workedMinutes - data.settings.weeklyMinutes));
     const overtimeText = overtimeMinutes > 0
       ? `${formatSignedDuration(overtimeMinutes)} d’heures supplémentaires`
       : 'Aucune heure supplémentaire';
@@ -548,6 +568,12 @@ function renderSettings() {
   elements.quotaCA.value = String(data.settings.quotas.CA);
   elements.quotaCAS.value = String(data.settings.quotas.CAS);
   elements.quotaRTT.value = String(data.settings.quotas.RTT);
+  updateInitialHsField();
+}
+
+function updateInitialHsField() {
+  elements.initialHSYear.textContent = balanceYear;
+  elements.initialHS.value = String((data.settings.hsOpeningByYear[balanceYear] || 0) / 60);
 }
 
 function toggleLunchFields() {
@@ -640,7 +666,11 @@ function selectDate(date, updateForm = true) {
   }
   selectedDate = date;
   agendaCursor = `${date.slice(0, 7)}-01`;
-  balanceYear = date.slice(0, 4);
+  const nextYear = date.slice(0, 4);
+  if (nextYear !== balanceYear) {
+    balanceYear = nextYear;
+    updateInitialHsField();
+  }
   if (updateForm) {
     elements.entryDate.value = date;
     if (!editingDate) {
@@ -659,7 +689,11 @@ function changeMonth(amount) {
   date.setUTCMonth(date.getUTCMonth() + amount);
   agendaCursor = date.toISOString().slice(0, 10);
   selectedDate = agendaCursor;
-  balanceYear = agendaCursor.slice(0, 4);
+  const nextYear = agendaCursor.slice(0, 4);
+  if (nextYear !== balanceYear) {
+    balanceYear = nextYear;
+    updateInitialHsField();
+  }
   renderAgenda();
   renderBalances();
 }
@@ -771,23 +805,13 @@ function handleAgendaClick(event) {
 }
 
 function updateLeaveTypeOptions() {
-  const acquired = elements.hsAcquired.checked;
-  const hs = acquired || elements.leaveType.value === 'HS';
+  const hs = elements.leaveType.value === 'HS';
   const current = elements.leaveUnit.value || 'full';
-  if (acquired) {
-    elements.leaveType.value = 'HS';
-    elements.leaveUnit.innerHTML = '<option value="hours">Heures acquises</option>';
-    elements.leaveUnit.value = 'hours';
-  } else {
-    elements.leaveUnit.innerHTML = `<option value="full">Journée entière</option>${hs ? '<option value="am">Demi-journée matin</option><option value="pm">Demi-journée après-midi</option><option value="hours">Heures de congé</option>' : ''}`;
-    elements.leaveUnit.value = hs && ['full', 'am', 'pm', 'hours'].includes(current) ? current : 'full';
-  }
-  elements.leaveType.disabled = acquired;
-  elements.leaveUnit.disabled = acquired;
-  elements.leaveTypeHint.textContent = acquired
-    ? 'HS acquises : saisissez les heures gagnées. Elles augmenteront le compteur.'
-    : hs ? 'HS : journée entière, demi-journée ou heures.' : 'CA, CAS et RTT : journée entière uniquement.';
-  elements.leaveSubmit.textContent = acquired ? 'Ajouter les HS acquises' : 'Ajouter ou remplacer le congé';
+  elements.leaveUnit.innerHTML = `<option value="full">Journée entière</option>${hs ? '<option value="am">Demi-journée matin</option><option value="pm">Demi-journée après-midi</option><option value="hours">Heures de congé</option>' : ''}`;
+  elements.leaveUnit.value = hs && ['full', 'am', 'pm', 'hours'].includes(current) ? current : 'full';
+  elements.leaveTypeHint.textContent = hs
+    ? 'HS : journée entière, demi-journée ou heures.'
+    : 'CA, CAS et RTT : journée entière uniquement.';
   toggleLeaveHours();
 }
 
@@ -797,34 +821,8 @@ function toggleLeaveHours() {
   elements.leaveHours.required = hours;
 }
 
-function handleHsAcquiredSubmit() {
-  const minutes = hoursToMinutes(elements.leaveHours.value);
-  if (minutes === null || minutes <= 0 || minutes > 1440) {
-    showError(elements.leaveError, 'Saisissez un nombre d’HS acquises supérieur à zéro et ne dépassant pas 24 h.');
-    return;
-  }
-  if (data.hsAcquired[selectedDate] && !window.confirm('Des HS acquises existent déjà à cette date. Voulez-vous les remplacer ?')) {
-    return;
-  }
-  const previousData = data;
-  data = { ...data, hsAcquired: { ...data.hsAcquired, [selectedDate]: minutes } };
-  if (!saveData()) {
-    data = previousData;
-    showError(elements.leaveError, 'Impossible d’enregistrer les HS acquises.');
-    return;
-  }
-  clearError(elements.leaveError);
-  elements.leaveHours.value = '';
-  renderAll();
-  showToast('HS acquises ajoutées au compteur.');
-}
-
 function handleLeaveSubmit(event) {
   event.preventDefault();
-  if (elements.hsAcquired.checked) {
-    handleHsAcquiredSubmit();
-    return;
-  }
   const type = elements.leaveType.value;
   const unit = elements.leaveUnit.value;
   if (!LEAVE_TYPES.includes(type) || !Object.hasOwn(UNIT_LABELS, unit)) {
@@ -870,26 +868,6 @@ function handleLeaveSubmit(event) {
 }
 
 function handleLeaveClick(event) {
-  const hsButton = event.target.closest('button[data-remove-hs-acquired]');
-  if (hsButton) {
-    const date = hsButton.dataset.removeHsAcquired;
-    if (!data.hsAcquired[date]) {
-      showToast('Aucune HS acquise à retirer pour cette date.');
-      return;
-    }
-    const previousData = data;
-    const hsAcquired = { ...data.hsAcquired };
-    delete hsAcquired[date];
-    data = { ...data, hsAcquired };
-    if (!saveData()) {
-      data = previousData;
-      showToast('Impossible de retirer les HS acquises.');
-      return;
-    }
-    renderAll();
-    showToast('HS acquises retirées.');
-    return;
-  }
   const button = event.target.closest('button[data-remove-leave]');
   if (!button) {
     return;
@@ -923,6 +901,7 @@ function handleSettingsSubmit(event) {
   const referenceWeek = elements.referenceWeek.value;
   const frenchHolidays = elements.frenchHolidays.checked;
   const leaveDayMinutes = hoursToMinutes(elements.leaveDayHours.value);
+  const initialHSMinutes = hoursToMinutes(elements.initialHS.value || 0);
   const quotas = {
     CA: quotaValue(elements.quotaCA.value, null),
     CAS: quotaValue(elements.quotaCAS.value, null),
@@ -948,11 +927,26 @@ function handleSettingsSubmit(event) {
     showError(elements.settingsError, 'Saisissez des quotas annuels valides pour CA, CAS et RTT.');
     return;
   }
+  if (initialHSMinutes === null || initialHSMinutes < 0 || initialHSMinutes > 10080) {
+    showError(elements.settingsError, 'Saisissez un solde initial HS valide, entre 0 et 168 heures.');
+    return;
+  }
 
   const previousData = data;
   data = {
     ...data,
-    settings: { ...data.settings, dailyMinutes, weeklyMinutes, scheduleEnabled, referenceWeek, frenchHolidays, leaveDayMinutes, quotas }
+    settings: {
+      ...data.settings,
+      dailyMinutes,
+      weeklyMinutes,
+      scheduleEnabled,
+      referenceWeek,
+      frenchHolidays,
+      leaveDayMinutes,
+      quotas,
+      hsBalanceVersion: HS_BALANCE_VERSION,
+      hsOpeningByYear: { ...data.settings.hsOpeningByYear, [balanceYear]: initialHSMinutes }
+    }
   };
   if (!saveData()) {
     data = previousData;
@@ -1027,7 +1021,6 @@ function initialize() {
   elements.agendaGrid.addEventListener('click', handleAgendaClick);
   elements.dayDetails.addEventListener('click', handleLeaveClick);
   elements.leaveForm.addEventListener('submit', handleLeaveSubmit);
-  elements.hsAcquired.addEventListener('change', updateLeaveTypeOptions);
   elements.leaveType.addEventListener('change', updateLeaveTypeOptions);
   elements.leaveUnit.addEventListener('change', toggleLeaveHours);
   elements.previousMonth.addEventListener('click', () => changeMonth(-1));

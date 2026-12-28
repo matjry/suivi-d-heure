@@ -10,7 +10,8 @@ import {
 
 const scheduleSettings = {
   scheduleEnabled: true,
-  referenceWeek: '2026-05-18'
+  referenceWeek: '2026-05-18',
+  frenchHolidays: true
 };
 
 const entriesForWeek = (start) => Array.from({ length: 7 }, (_, index) => {
@@ -33,7 +34,7 @@ test('shiftTime ajuste les horaires sans sortir de la journée', () => {
 });
 
 test('les HS acquises correspondent aux dépassements du contrat de 39 h', () => {
-  const settings = { dailyMinutes: 420, weeklyMinutes: 2340 };
+  const settings = { ...scheduleSettings, dailyMinutes: 480, weeklyMinutes: 2340 };
   const weekA = entriesForWeek('2026-06-15');
   const weekB = entriesForWeek('2026-06-08');
 
@@ -44,7 +45,48 @@ test('les HS acquises correspondent aux dépassements du contrat de 39 h', () =>
 });
 
 test('les journées invalides ne génèrent pas de HS', () => {
-  const settings = { dailyMinutes: 420, weeklyMinutes: 2340 };
+  const settings = { ...scheduleSettings, dailyMinutes: 480, weeklyMinutes: 2340 };
   const invalid = [{ date: '2026-06-15', start: '18:00', end: '08:00', continuous: true }];
   assert.equal(getAcquiredOvertime(invalid, settings, '2026'), 0);
+});
+
+const continuousEntry = (date, start, end) => ({
+  date,
+  start,
+  end,
+  continuous: true,
+  lunchStart: '',
+  lunchEnd: ''
+});
+
+test('une journée enregistrée alimente immédiatement le compteur de HS', () => {
+  const settings = { ...scheduleSettings, dailyMinutes: 480, weeklyMinutes: 2340 };
+  const entry = continuousEntry('2026-06-15', '08:00', '18:00');
+  assert.equal(getAcquiredOvertime([entry], settings, '2026'), 120);
+});
+
+test('toutes les heures d’un jour de repos sont des HS', () => {
+  const settings = { ...scheduleSettings, dailyMinutes: 480, weeklyMinutes: 2340 };
+  const entry = continuousEntry('2026-06-13', '09:00', '12:00');
+  assert.equal(getAcquiredOvertime([entry], settings, '2026'), 180);
+});
+
+test('toutes les heures d’un jour férié sont des HS, même sans horaire alterné', () => {
+  const settings = { dailyMinutes: 480, weeklyMinutes: 2340, frenchHolidays: true };
+  const entry = continuousEntry('2026-05-01', '08:00', '12:00');
+  assert.equal(getAcquiredOvertime([entry], settings, '2026'), 240);
+});
+
+test('une journée travaillée courte ne génère pas de HS', () => {
+  const settings = { ...scheduleSettings, dailyMinutes: 480, weeklyMinutes: 2340 };
+  const entry = continuousEntry('2026-06-15', '08:00', '10:00');
+  assert.equal(getAcquiredOvertime([entry], settings, '2026'), 0);
+});
+
+test('le maximum hebdomadaire évite d’additionner deux fois les mêmes HS', () => {
+  const settings = { ...scheduleSettings, dailyMinutes: 480, weeklyMinutes: 2340 };
+  const entries = Array.from({ length: 5 }, (_, index) => (
+    continuousEntry(addDays('2026-06-15', index), '08:00', '18:00')
+  ));
+  assert.equal(getAcquiredOvertime(entries, settings, '2026'), 660);
 });

@@ -67,8 +67,6 @@ const select = (date) => {
 };
 
 const submitLeave = (type, unit, hours = '') => {
-  elements.get('hsAcquired').checked = false;
-  elements.get('hsAcquired').listeners.change();
   elements.get('leaveType').value = type;
   elements.get('leaveType').listeners.change();
   elements.get('leaveUnit').value = unit;
@@ -82,15 +80,6 @@ const removeCurrentLeave = () => {
   elements.get('dayDetails').listeners.click({
     target: {
       closest: (selector) => selector === 'button[data-remove-leave]' ? { dataset: { removeLeave: date } } : null
-    }
-  });
-};
-
-const removeCurrentHsAcquired = () => {
-  const date = elements.get('entryDate').value;
-  elements.get('dayDetails').listeners.click({
-    target: {
-      closest: (selector) => selector === 'button[data-remove-hs-acquired]' ? { dataset: { removeHsAcquired: date } } : null
     }
   });
 };
@@ -120,7 +109,6 @@ test('les gestionnaires des formulaires, de l’historique et de l’agenda sont
   assert.equal(typeof elements.get('dayDetails').listeners.click, 'function');
   assert.equal(typeof elements.get('leaveForm').listeners.submit, 'function');
   assert.equal(typeof elements.get('leaveUnit').listeners.change, 'function');
-  assert.equal(typeof elements.get('hsAcquired').listeners.change, 'function');
   assert.equal(typeof elements.get('previousMonth').listeners.click, 'function');
   assert.equal(typeof elements.get('nextMonth').listeners.click, 'function');
 });
@@ -247,38 +235,6 @@ test('les heures de congé HS réduisent la fin proposée et le solde HS', (cont
   context.mock.timers.tick(3200);
 });
 
-test('2 HS acquises saisies manuellement augmentent le compteur sans créer de congé', (context) => {
-  context.mock.timers.enable({ apis: ['setTimeout'] });
-  select('2026-06-15');
-  elements.get('hsAcquired').checked = true;
-  elements.get('hsAcquired').listeners.change();
-
-  assert.equal(elements.get('leaveType').value, 'HS');
-  assert.equal(elements.get('leaveType').disabled, true);
-  assert.equal(elements.get('leaveUnit').value, 'hours');
-  assert.equal(elements.get('leaveUnit').disabled, true);
-  assert.equal(elements.get('leaveHoursField').hidden, false);
-
-  elements.get('leaveHours').value = '2';
-  elements.get('leaveForm').listeners.submit({ preventDefault: () => {} });
-
-  const saved = JSON.parse(stored);
-  assert.equal(saved.hsAcquired['2026-06-15'], 120);
-  assert.equal(saved.leaves['2026-06-15'], undefined);
-  assert.match(elements.get('balancesGrid').innerHTML, /\+2 h 00/);
-  assert.match(elements.get('balancesGrid').innerHTML, /2 h 00 manuelles/);
-  assert.match(elements.get('currentLeave').innerHTML, /HS acquises : 2 h 00/);
-  assert.equal(elements.get('startTime').value, '08:00');
-  assert.equal(elements.get('endTime').value, '18:00');
-
-  removeCurrentHsAcquired();
-  assert.equal(JSON.parse(stored).hsAcquired['2026-06-15'], undefined);
-  assert.doesNotMatch(elements.get('currentLeave').innerHTML, /HS acquises/);
-  elements.get('hsAcquired').checked = false;
-  elements.get('hsAcquired').listeners.change();
-  context.mock.timers.tick(3200);
-});
-
 test('les compteurs CA/CAS/RTT déduisent les absences de leurs quotas', (context) => {
   context.mock.timers.enable({ apis: ['setTimeout'] });
   select('2026-05-18');
@@ -302,7 +258,7 @@ test('les compteurs CA/CAS/RTT déduisent les absences de leurs quotas', (contex
   context.mock.timers.tick(3200);
 });
 
-test('une journée continue de 08:00 à 18:00 affiche 2 h de dépassement dans l’historique', (context) => {
+test('une journée continue de 08:00 à 18:00 affiche et compte immédiatement 2 h de HS', (context) => {
   context.mock.timers.enable({ apis: ['setTimeout'] });
   select('2026-06-15');
   elements.get('startTime').value = '08:00';
@@ -310,8 +266,28 @@ test('une journée continue de 08:00 à 18:00 affiche 2 h de dépassement dans l
   elements.get('continuousDay').checked = true;
   elements.get('continuousDay').listeners.change();
   elements.get('entryForm').listeners.submit({ preventDefault: () => {} });
+  select('2026-06-15');
 
   assert.match(elements.get('historyList').innerHTML, /\+2 h 00 de dépassement/);
+  assert.match(elements.get('balancesGrid').innerHTML, /\+2 h 00/);
+  assert.match(elements.get('balancesGrid').innerHTML, /2 h 00 calculées \+ 0 h 00 initiales/);
   assert.doesNotMatch(elements.get('historyList').innerHTML, /\+3 h 00/);
+  context.mock.timers.tick(3200);
+});
+
+test('le solde initial HS des réglages s’ajoute aux HS calculées', (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  select('2026-06-15');
+  elements.get('initialHS').value = '5';
+  elements.get('settingsForm').listeners.submit({ preventDefault: () => {} });
+
+  assert.equal(JSON.parse(stored).settings.hsOpeningByYear['2026'], 300);
+  assert.match(elements.get('balancesGrid').innerHTML, /\+7 h 00/);
+  assert.match(elements.get('balancesGrid').innerHTML, /2 h 00 calculées \+ 5 h 00 initiales/);
+
+  elements.get('initialHS').value = '0';
+  elements.get('settingsForm').listeners.submit({ preventDefault: () => {} });
+  assert.equal(JSON.parse(stored).settings.hsOpeningByYear['2026'], 0);
+  assert.match(elements.get('balancesGrid').innerHTML, /\+2 h 00/);
   context.mock.timers.tick(3200);
 });
