@@ -89,6 +89,15 @@ const removeCurrentLeave = () => {
   });
 };
 
+const setGestt = (date, checked) => {
+  const target = {
+    checked,
+    dataset: { gesttDate: date },
+    closest: (selector) => selector === 'input[data-gestt-date]' ? target : null
+  };
+  elements.get('historyList').listeners.change({ target });
+};
+
 test('l’application démarre avec 39 h et les quotas CA/CAS/RTT', () => {
   assert.match(elements.get('entryDate').value, /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(elements.get('dailyHours').value, '08:00');
@@ -111,6 +120,7 @@ test('les gestionnaires des formulaires, de l’historique et de l’agenda sont
   assert.equal(typeof elements.get('entryForm').listeners.submit, 'function');
   assert.equal(typeof elements.get('settingsForm').listeners.submit, 'function');
   assert.equal(typeof elements.get('historyList').listeners.click, 'function');
+  assert.equal(typeof elements.get('historyList').listeners.change, 'function');
   assert.equal(typeof elements.get('agendaGrid').listeners.click, 'function');
   assert.equal(typeof elements.get('currentLeave').listeners.click, 'function');
   assert.equal(typeof elements.get('leaveForm').listeners.submit, 'function');
@@ -291,6 +301,9 @@ test('une journée continue de 08:00 à 18:00 affiche et compte immédiatement 2
   select('2026-06-15');
 
   assert.match(elements.get('historyList').innerHTML, /\+2 h 00 de dépassement/);
+  assert.match(elements.get('historyList').innerHTML, /data-gestt-date="2026-06-15"/);
+  assert.match(elements.get('agendaGrid').innerHTML, /entry-dot gestt-missing/);
+  assert.equal(JSON.parse(stored).entries['2026-06-15'].gestt, false);
   assert.match(elements.get('balancesGrid').innerHTML, /\+2 h 00/);
   assert.match(elements.get('balancesGrid').innerHTML, /2 h 00 calculées \+ 0 h 00 initiales/);
   assert.doesNotMatch(elements.get('historyList').innerHTML, /\+3 h 00/);
@@ -307,6 +320,36 @@ test('une journée continue de 08:00 à 18:00 affiche et compte immédiatement 2
   assert.equal(elements.get('pageTotals').hidden, true);
   assert.equal(elements.get('tabAgenda').attributes['aria-selected'], 'true');
   elements.get('cancelEdit').listeners.click();
+  context.mock.timers.tick(3200);
+});
+
+test('la case GESTT met à jour le rond de l’agenda et persiste lors d’une modification', (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const date = '2026-06-15';
+  select(date);
+  setGestt(date, true);
+
+  assert.equal(JSON.parse(stored).entries[date].gestt, true);
+  assert.match(elements.get('agendaGrid').innerHTML, /entry-dot gestt-done/);
+  assert.match(elements.get('historyList').innerHTML, /gestt-control checked/);
+  assert.match(elements.get('historyList').innerHTML, /data-gestt-date="2026-06-15" checked/);
+
+  elements.get('historyList').listeners.click({
+    target: {
+      closest: (selector) => selector === 'button[data-action]'
+        ? { dataset: { action: 'edit', date } }
+        : null
+    }
+  });
+  elements.get('entryForm').listeners.submit({ preventDefault: () => {} });
+  assert.equal(JSON.parse(stored).entries[date].gestt, true);
+
+  select(date);
+  assert.match(elements.get('agendaGrid').innerHTML, /entry-dot gestt-done/);
+  setGestt(date, false);
+  assert.equal(JSON.parse(stored).entries[date].gestt, false);
+  assert.match(elements.get('agendaGrid').innerHTML, /entry-dot gestt-missing/);
+  assert.match(elements.get('historyList').innerHTML, /class="gestt-control"/);
   context.mock.timers.tick(3200);
 });
 

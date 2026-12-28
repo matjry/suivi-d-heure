@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mes-heures-v11';
+const CACHE_NAME = 'mes-heures-v12';
 const APP_SHELL = [
   './',
   './index.html',
