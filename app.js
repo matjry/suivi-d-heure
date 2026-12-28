@@ -18,7 +18,7 @@ import {
   shiftTime,
   summarizeEntries,
   validateEntry
-} from './core.js?v=13';
+} from './core.js?v=14';
 
 const STORAGE_KEY = 'suivi-heures:v1';
 const LEAVE_TYPES = ['CA', 'CAS', 'HS', 'RTT'];
@@ -504,13 +504,14 @@ function renderAgenda() {
     if (date === today) {
       classes.push('today');
     }
-    const gesttLabel = info.actual ? (info.actual.gestt ? 'GESTT rempli' : 'GESTT non rempli') : '';
+    const gesttEligible = info.actual && isGesttEligible(info.actual);
+    const gesttLabel = gesttEligible ? (info.actual.gestt ? 'GESTT rempli' : 'GESTT non rempli') : '';
     const gesttClass = info.actual?.gestt ? 'gestt-done' : 'gestt-missing';
     const aria = `${formatDate(date)} : ${status}${gesttLabel ? ` • ${gesttLabel}` : ''}`;
     return `<button type="button" class="${classes.join(' ')}" data-agenda-date="${date}" aria-label="${escapeHtml(aria)}" aria-pressed="${date === selectedDate}">
       <span class="day-number">${Number(date.slice(-2))}</span>
       ${label ? `<span class="day-status-label">${label}</span>` : ''}
-      ${info.actual ? `<span class="entry-dot ${gesttClass}" aria-hidden="true"></span>` : ''}
+      ${gesttEligible ? `<span class="entry-dot ${gesttClass}" aria-hidden="true"></span>` : ''}
     </button>`;
   }).join('');
   renderDayDetails();
@@ -527,7 +528,8 @@ function renderEntry(entry) {
     ? `<span class="entry-overtime">${formatSignedDuration(hsMinutes)} ${fullHsDay ? 'de HS à 150 %' : 'de dépassement'}</span>`
     : '';
   const date = escapeHtml(entry.date);
-  const gestt = Boolean(entry.gestt);
+  const gesttEligible = isGesttEligible(entry);
+  const gestt = gesttEligible && Boolean(entry.gestt);
 
   return `<article class="entry">
     <div>
@@ -541,10 +543,10 @@ function renderEntry(entry) {
         <button class="button secondary-button" type="button" data-action="edit" data-date="${date}">Modifier</button>
         <button class="button secondary-button delete-button" type="button" data-action="delete" data-date="${date}">Supprimer</button>
       </div>
-      <label class="gestt-control${gestt ? ' checked' : ''}">
+      ${gesttEligible ? `<label class="gestt-control${gestt ? ' checked' : ''}">
         <input type="checkbox" data-gestt-date="${date}"${gestt ? ' checked' : ''}>
         <span>GESTT</span>
-      </label>
+      </label>` : ''}
     </div>
   </article>`;
 }
@@ -649,6 +651,21 @@ function plannedEntry(date) {
     }
   }
   return entry;
+}
+
+function isGesttEligible(entry) {
+  if (typeof entry.gesttEligible === 'boolean') {
+    return entry.gesttEligible;
+  }
+  const planned = plannedEntry(entry.date);
+  if (!planned) {
+    return true;
+  }
+  return entry.start !== planned.start ||
+    entry.end !== planned.end ||
+    Boolean(entry.continuous) !== Boolean(planned.continuous) ||
+    (entry.lunchStart || '') !== (planned.lunchStart || '') ||
+    (entry.lunchEnd || '') !== (planned.lunchEnd || '');
 }
 
 function updateScheduleHint() {
@@ -769,19 +786,21 @@ function startEdit(date) {
 
 function handleEntrySubmit(event) {
   event.preventDefault();
-  const gestt = Boolean(
-    data.entries[elements.entryDate.value]?.gestt ||
-    (editingDate && data.entries[editingDate]?.gestt)
-  );
   const entry = {
     date: elements.entryDate.value,
     start: elements.startTime.value,
     end: elements.endTime.value,
     continuous: elements.continuousDay.checked,
     lunchStart: elements.lunchStart.value,
-    lunchEnd: elements.lunchEnd.value,
-    gestt
+    lunchEnd: elements.lunchEnd.value
   };
+  const gesttEligible = isGesttEligible(entry);
+  const gestt = gesttEligible && Boolean(
+    data.entries[elements.entryDate.value]?.gestt ||
+    (editingDate && data.entries[editingDate]?.gestt)
+  );
+  entry.gestt = gestt;
+  entry.gesttEligible = gesttEligible;
   const errors = validateEntry(entry);
   if (errors.length > 0) {
     showError(elements.formError, errors.join(' '));
@@ -1112,7 +1131,7 @@ function initialize() {
 
   if ('serviceWorker' in navigator && window.isSecureContext) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=13').catch(() => {
+      navigator.serviceWorker.register('./sw.js?v=14').catch(() => {
         showToast('Le mode hors ligne n’a pas pu être activé.');
       });
     }, { once: true });

@@ -392,3 +392,35 @@ test('un jour de repos travaillé crédite 150 % des heures dans le compteur', (
   assert.match(elements.get('balancesGrid').innerHTML, /6 h 30 calculées \+ 0 h 00 initiales/);
   context.mock.timers.tick(3200);
 });
+
+test('GESTT reste masqué sur un prérempli inchangé et apparaît après modification', (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const date = '2026-06-16';
+  select(date);
+  assert.equal(elements.get('startTime').value, '08:00');
+  assert.equal(elements.get('endTime').value, '18:00');
+  elements.get('entryForm').listeners.submit({ preventDefault: () => {} });
+  select(date);
+
+  let saved = JSON.parse(stored).entries[date];
+  assert.equal(saved.gesttEligible, false);
+  assert.equal(saved.gestt, false);
+  assert.doesNotMatch(elements.get('historyList').innerHTML, new RegExp(`data-gestt-date="${date}"`));
+  const plannedDay = elements.get('agendaGrid').innerHTML.split('<button')
+    .find((chunk) => chunk.includes(`data-agenda-date="${date}"`));
+  assert.ok(plannedDay);
+  assert.doesNotMatch(plannedDay.split('</button>')[0], /entry-dot/);
+
+  elements.get('endTime').value = '19:00';
+  elements.get('entryForm').listeners.submit({ preventDefault: () => {} });
+  select(date);
+
+  saved = JSON.parse(stored).entries[date];
+  assert.equal(saved.gesttEligible, true);
+  assert.equal(saved.gestt, false);
+  assert.match(elements.get('historyList').innerHTML, new RegExp(`data-gestt-date="${date}"`));
+  const modifiedDay = elements.get('agendaGrid').innerHTML.split('<button')
+    .find((chunk) => chunk.includes(`data-agenda-date="${date}"`));
+  assert.match(modifiedDay.split('</button>')[0], /entry-dot gestt-missing/);
+  context.mock.timers.tick(3200);
+});
