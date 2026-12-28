@@ -68,6 +68,7 @@ const select = (date) => {
 
 const submitLeave = (type, unit, hours = '') => {
   elements.get('leaveType').value = type;
+  elements.get('leaveType').listeners.change();
   elements.get('leaveUnit').value = unit;
   elements.get('leaveHours').value = hours;
   elements.get('leaveUnit').listeners.change();
@@ -149,20 +150,20 @@ test('le lundi de semaine B est au repos', () => {
   assert.match(elements.get('selectedDaySchedule').textContent, /Semaine B — repos/);
 });
 
-test('les types CA/CAS/RTT et les durées entières ou demi-journées sont enregistrés', (context) => {
+test('les HS acceptent les demi-journées et les autres types restent en journée entière', (context) => {
   context.mock.timers.enable({ apis: ['setTimeout'] });
   select('2026-05-18');
 
-  submitLeave('CA', 'am');
+  submitLeave('HS', 'am');
   assert.equal(elements.get('startTime').value, '14:00');
   assert.equal(elements.get('endTime').value, '18:00');
-  assert.deepEqual(JSON.parse(stored).leaves['2026-05-18'], { type: 'CA', unit: 'am', minutes: 240 });
-  assert.match(elements.get('agendaGrid').innerHTML, /CA AM/);
+  assert.deepEqual(JSON.parse(stored).leaves['2026-05-18'], { type: 'HS', unit: 'am', minutes: 240 });
+  assert.match(elements.get('agendaGrid').innerHTML, /HS AM/);
 
-  submitLeave('RTT', 'pm');
+  submitLeave('HS', 'pm');
   assert.equal(elements.get('startTime').value, '08:00');
   assert.equal(elements.get('endTime').value, '12:00');
-  assert.deepEqual(JSON.parse(stored).leaves['2026-05-18'], { type: 'RTT', unit: 'pm', minutes: 240 });
+  assert.deepEqual(JSON.parse(stored).leaves['2026-05-18'], { type: 'HS', unit: 'pm', minutes: 240 });
 
   submitLeave('CAS', 'full');
   assert.equal(elements.get('startTime').value, '');
@@ -180,12 +181,12 @@ test('une demi-journée de congé adapte aussi le samedi coupé', (context) => {
   context.mock.timers.enable({ apis: ['setTimeout'] });
   select('2026-05-23');
 
-  submitLeave('CA', 'am');
+  submitLeave('HS', 'am');
   assert.equal(elements.get('startTime').value, '13:45');
   assert.equal(elements.get('endTime').value, '18:00');
 
   removeCurrentLeave();
-  submitLeave('RTT', 'pm');
+  submitLeave('HS', 'pm');
   assert.equal(elements.get('startTime').value, '09:50');
   assert.equal(elements.get('endTime').value, '13:00');
 
@@ -193,6 +194,26 @@ test('une demi-journée de congé adapte aussi le samedi coupé', (context) => {
   assert.equal(elements.get('startTime').value, '09:50');
   assert.equal(elements.get('endTime').value, '18:00');
   context.mock.timers.tick(3200);
+});
+
+test('CA/CAS/RTT refusent les demi-journées et les heures, contrairement aux HS', () => {
+  select('2026-05-18');
+  elements.get('leaveType').value = 'CA';
+  elements.get('leaveType').listeners.change();
+  assert.equal(elements.get('leaveUnit').value, 'full');
+  assert.doesNotMatch(elements.get('leaveUnit').innerHTML, /value="hours"/);
+
+  submitLeave('CA', 'am');
+  assert.match(elements.get('leaveError').textContent, /journée entière/);
+  assert.equal(JSON.parse(stored).leaves['2026-05-18'], undefined);
+
+  submitLeave('RTT', 'hours', '2');
+  assert.match(elements.get('leaveError').textContent, /Seuls les HS/);
+  assert.equal(JSON.parse(stored).leaves['2026-05-18'], undefined);
+
+  elements.get('leaveType').value = 'HS';
+  elements.get('leaveType').listeners.change();
+  assert.match(elements.get('leaveUnit').innerHTML, /value="hours"/);
 });
 
 test('les heures de congé HS réduisent la fin proposée et le solde HS', (context) => {
@@ -221,12 +242,12 @@ test('les compteurs CA/CAS/RTT déduisent les absences de leurs quotas', (contex
   select('2026-05-19');
   submitLeave('CAS', 'full');
   select('2026-05-20');
-  submitLeave('RTT', 'am');
+  submitLeave('RTT', 'full');
 
   const balances = elements.get('balancesGrid').innerHTML;
   assert.match(balances, /24 j/);
   assert.match(balances, /1 j/);
-  assert.match(balances, /15,5 j/);
+  assert.match(balances, /15 j/);
   assert.equal(elements.get('balanceYear').textContent, '2026');
 
   removeCurrentLeave();

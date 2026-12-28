@@ -14,7 +14,7 @@ Cet aperçu utilise des données fictives pour illustrer l’interface. Il ne s�
 
 - Page d’accueil avec agenda mensuel, navigation entre les mois et compteurs annuels.
 - Trait rouge sur les jours travaillés, fériés en jaune et absences colorées avec leur code CA, CAS, HS ou RTT.
-- Absences à la journée entière, le matin, l’après-midi ou en heures, avec retrait possible.
+- CA/CAS/RTT uniquement en journée entière ; HS en journée entière, demi-journée ou heures, avec retrait possible.
 - Compteurs CA, CAS, RTT et HS : restant, quota ou heures acquises, et quantité déjà posée.
 - Alternance automatique de deux semaines types et préremplissage du formulaire.
 - Jours fériés français de métropole calculés automatiquement, option désactivable.
@@ -50,9 +50,9 @@ Les jours fériés français de métropole sont calculés, y compris le lundi de
 Pour ajouter une absence, toucher un jour dans l’agenda, puis choisir :
 
 - **Le type** : CA, CAS, HS ou RTT.
-- **La durée** : journée entière, demi-journée le matin, demi-journée l’après-midi ou nombre d’heures.
+- **La durée** : journée entière pour CA/CAS/RTT ; journée entière, demi-journée matin/après-midi ou nombre d’heures pour HS uniquement.
 
-Une seule absence est enregistrée par date. En ajouter une nouvelle sur un jour déjà concerné propose de remplacer la précédente. Les anciennes absences sont migrées automatiquement en CA.
+Une seule absence est enregistrée par date. En ajouter une nouvelle sur un jour déjà concerné propose de remplacer la précédente. Les anciennes journées entières sont migrées en CA ; les anciennes demi-journées ou heures sont migrées en HS pour respecter cette règle.
 
 Les quotas annuels par défaut sont :
 
@@ -61,9 +61,9 @@ Les quotas annuels par défaut sont :
 - **RTT : 16 jours par an**.
 - **HS : pas de quota fixe**, le solde étant calculé à partir des heures supplémentaires enregistrées.
 
-La conversion par défaut est **1 journée de congé = 8 h**. Elle est modifiable dans les réglages, tout comme les quotas. Une demi-journée vaut la moitié de cette valeur. Les absences déjà enregistrées conservent leur durée historique si la conversion change ensuite.
+La conversion par défaut est **1 journée de congé = 8 h**. Elle est modifiable dans les réglages, tout comme les quotas. Pour les HS, une demi-journée vaut la moitié de cette valeur. Les absences déjà enregistrées conservent leur durée historique si la conversion change ensuite.
 
-Pour une absence en heures, l’heure de fin proposée est réduite du nombre d’heures posées. Si le calcul est incompatible avec la pause ou la journée, l’application demande une saisie manuelle au lieu de produire un total incorrect.
+Pour une absence HS en heures, l’heure de fin proposée est réduite du nombre d’heures posées. Si le calcul est incompatible avec la pause ou la journée, l’application demande une saisie manuelle au lieu de produire un total incorrect.
 
 Les compteurs fonctionnent ainsi :
 

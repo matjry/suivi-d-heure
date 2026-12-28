@@ -59,14 +59,14 @@ Object.defineProperty(globalThis, 'navigator', {
 
 await import('../app.js');
 
-test('une ancienne demi-journée est migrée en CA avec le bon horaire et le bon solde', () => {
+test('une ancienne demi-journée est migrée en HS avec le bon horaire et le bon solde', () => {
   elements.get('entryDate').value = '2026-05-18';
   elements.get('entryDate').listeners.input();
 
   assert.equal(elements.get('startTime').value, '14:00');
   assert.equal(elements.get('endTime').value, '18:00');
-  assert.match(elements.get('currentLeave').innerHTML, /CA — demi-journée le matin/);
-  assert.match(elements.get('balancesGrid').innerHTML, /24,5 j/);
+  assert.match(elements.get('currentLeave').innerHTML, /HS — demi-journée le matin/);
+  assert.match(elements.get('balancesGrid').innerHTML, /-4 h 00/);
   assert.equal(elements.get('quotaCA').value, '25');
   assert.equal(elements.get('quotaCAS').value, '2');
   assert.equal(elements.get('quotaRTT').value, '16');

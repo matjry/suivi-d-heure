@@ -54,6 +54,7 @@ const elements = {
   leaveUnit: byId('leaveUnit'),
   leaveHoursField: byId('leaveHoursField'),
   leaveHours: byId('leaveHours'),
+  leaveTypeHint: byId('leaveTypeHint'),
   leaveError: byId('leaveError'),
   currentLeave: byId('currentLeave'),
   balancesGrid: byId('balancesGrid'),
@@ -163,14 +164,14 @@ function migrateLeaves(value, leaveDayMinutes) {
     }
     if (typeof entry === 'string' && ['full', 'am', 'pm'].includes(entry)) {
       leaves[date] = {
-        type: 'CA',
+        type: entry === 'full' ? 'CA' : 'HS',
         unit: entry,
         minutes: entry === 'full' ? leaveDayMinutes : Math.round(leaveDayMinutes / 2)
       };
     } else if (entry && typeof entry === 'object' && LEAVE_TYPES.includes(entry.type) && Object.hasOwn(UNIT_LABELS, entry.unit)) {
       const minutes = Number(entry.minutes);
       if (Number.isFinite(minutes) && minutes > 0) {
-        leaves[date] = { type: entry.type, unit: entry.unit, minutes };
+        leaves[date] = { type: entry.unit === 'full' ? entry.type : 'HS', unit: entry.unit, minutes };
       }
     }
   }
@@ -725,8 +726,19 @@ function handleAgendaClick(event) {
   }
 }
 
+function updateLeaveTypeOptions() {
+  const hs = elements.leaveType.value === 'HS';
+  const current = elements.leaveUnit.value || 'full';
+  elements.leaveUnit.innerHTML = `<option value="full">Journée entière</option>${hs ? '<option value="am">Demi-journée matin</option><option value="pm">Demi-journée après-midi</option><option value="hours">Heures de congé</option>' : ''}`;
+  elements.leaveUnit.value = hs && ['full', 'am', 'pm', 'hours'].includes(current) ? current : 'full';
+  elements.leaveTypeHint.textContent = hs
+    ? 'HS : journée entière, demi-journée ou heures.'
+    : 'CA, CAS et RTT : journée entière uniquement.';
+  toggleLeaveHours();
+}
+
 function toggleLeaveHours() {
-  const hours = elements.leaveUnit.value === 'hours';
+  const hours = elements.leaveType.value === 'HS' && elements.leaveUnit.value === 'hours';
   elements.leaveHoursField.hidden = !hours;
   elements.leaveHours.required = hours;
 }
@@ -737,6 +749,10 @@ function handleLeaveSubmit(event) {
   const unit = elements.leaveUnit.value;
   if (!LEAVE_TYPES.includes(type) || !Object.hasOwn(UNIT_LABELS, unit)) {
     showError(elements.leaveError, 'Choisissez un type et une durée de congé valides.');
+    return;
+  }
+  if (type !== 'HS' && unit !== 'full') {
+    showError(elements.leaveError, 'CA, CAS et RTT sont réservées à la journée entière. Seuls les HS acceptent une demi-journée ou des heures.');
     return;
   }
   let minutes = unit === 'full' ? data.settings.leaveDayMinutes : Math.round(data.settings.leaveDayMinutes / 2);
@@ -898,7 +914,7 @@ function initialize() {
   if (!elements.leaveUnit.value) {
     elements.leaveUnit.value = 'full';
   }
-  toggleLeaveHours();
+  updateLeaveTypeOptions();
   applyDateToForm(today);
   renderAll();
   updateNetworkStatus();
@@ -911,6 +927,7 @@ function initialize() {
   elements.agendaGrid.addEventListener('click', handleAgendaClick);
   elements.dayDetails.addEventListener('click', handleLeaveClick);
   elements.leaveForm.addEventListener('submit', handleLeaveSubmit);
+  elements.leaveType.addEventListener('change', updateLeaveTypeOptions);
   elements.leaveUnit.addEventListener('change', toggleLeaveHours);
   elements.previousMonth.addEventListener('click', () => changeMonth(-1));
   elements.nextMonth.addEventListener('click', () => changeMonth(1));

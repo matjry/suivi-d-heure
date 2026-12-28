@@ -299,7 +299,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 390 844] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
 endobj
 7 0 obj
-<< /Length 7530 >>
+<< /Length 7526 >>
 stream
 0.953 0.965 0.984 rg
 0.00 0.00 390.00 844.00 re f
@@ -512,7 +512,7 @@ BT /F1 8.00 Tf 1 0 0 1 24.00 269.00 Tm (Journée continue) Tj ET
 0.063 0.231 0.510 rg
 BT /F2 11.00 Tf 1 0 0 1 335.84 302.00 Tm (4 h 00) Tj ET
 0.631 0.361 0.000 rg
-BT /F2 7.50 Tf 1 0 0 1 288.10 286.50 Tm (Demi-journée de congé) Tj ET
+BT /F2 7.50 Tf 1 0 0 1 288.10 286.50 Tm (HS — demi-journée) Tj ET
 1.000 1.000 1.000 rg
 0.722 0.780 0.863 RG
 0.8 w
@@ -575,7 +575,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 390 844] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
 endobj
 9 0 obj
-<< /Length 19840 >>
+<< /Length 19858 >>
 stream
 0.953 0.965 0.984 rg
 0.00 0.00 390.00 844.00 re f
@@ -1049,7 +1049,7 @@ B
 0.090 0.169 0.302 rg
 BT /F2 10.00 Tf 1 0 0 1 189.00 378.00 Tm (21) Tj ET
 0.075 0.475 0.357 rg
-BT /F2 5.80 Tf 1 0 0 1 190.64 360.20 Tm (RTT AM) Tj ET
+BT /F2 5.80 Tf 1 0 0 1 190.64 360.20 Tm (HS AM) Tj ET
 0.851 0.176 0.125 RG
 2.5 w 177.00 348.00 m 211.00 348.00 l S
 1.000 1.000 1.000 rg
@@ -1309,9 +1309,9 @@ B
 0.090 0.169 0.302 rg
 BT /F2 11.00 Tf 1 0 0 1 26.00 155.00 Tm (Jeudi 21 mai 2026) Tj ET
 0.075 0.475 0.357 rg
-BT /F2 8.50 Tf 1 0 0 1 26.00 135.50 Tm (RTT — demi-journée le matin) Tj ET
+BT /F2 8.50 Tf 1 0 0 1 26.00 135.50 Tm (HS — demi-journée le matin) Tj ET
 0.090 0.306 0.651 rg
-BT /F2 7.50 Tf 1 0 0 1 26.00 116.50 Tm (CA • CAS • HS • RTT • 1 jour = 8 h) Tj ET
+BT /F2 7.50 Tf 1 0 0 1 26.00 116.50 Tm (CA/CAS/RTT : jour entier • HS : demi-journée ou heures) Tj ET
 0.910 0.945 1.000 rg
 0.780 0.847 0.941 RG
 0.8 w
@@ -1393,11 +1393,11 @@ xref
 0000000333 00000 n 
 0000007928 00000 n 
 0000008064 00000 n 
-0000015646 00000 n 
-0000015782 00000 n 
-0000035675 00000 n 
+0000015642 00000 n 
+0000015778 00000 n 
+0000035689 00000 n 
 trailer
 << /Size 11 /Root 1 0 R >>
 startxref
-35812
+35826
 %%EOF
