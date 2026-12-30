@@ -88,9 +88,16 @@ test('validateEntry impose une pause pour une journée non continue', () => {
 });
 
 test('validateEntry contrôle la cohérence des horaires et de la pause', () => {
-  assert.match(validateEntry(continuousEntry('2026-06-15', '17:00', '08:00')).join(' '), /postérieure/);
+  assert.match(validateEntry(continuousEntry('2026-06-15', '08:00', '08:00')).join(' '), /différente/);
   assert.match(validateEntry(lunchEntry('2026-06-15', '08:00', '17:00', '11:00', '10:00')).join(' '), /fin de la pause/);
   assert.match(validateEntry(lunchEntry('2026-06-15', '08:00', '17:00', '07:00', '08:30')).join(' '), /comprise/);
+});
+
+test('validateEntry accepte un départ et une pause après minuit', () => {
+  assert.deepEqual(validateEntry(continuousEntry('2026-06-15', '19:00', '04:00')), []);
+  assert.deepEqual(validateEntry(lunchEntry('2026-06-15', '19:00', '04:00', '23:00', '01:00')), []);
+  assert.deepEqual(validateEntry(lunchEntry('2026-06-15', '19:00', '04:00', '00:00', '01:00')), []);
+  assert.match(validateEntry(lunchEntry('2026-06-15', '19:00', '04:00', '05:00', '06:00')).join(' '), /comprise/);
 });
 
 test('calculateEntry déduit la pause et calcule le dépassement avec une journée contractuelle de 8 h', () => {
@@ -105,6 +112,20 @@ test('calculateEntry déduit la pause et calcule le dépassement avec une journ�
     overtimeMinutes: 30
   });
   assert.equal(calculateEntry(continuousEntry('2026-06-15', '08:00', '12:00')).overtimeMinutes, 0);
+});
+
+test('calculateEntry compte une nuit de 19:00 à 04:00 avec ou sans pause', () => {
+  assert.deepEqual(calculateEntry(continuousEntry('2026-06-15', '19:00', '04:00')), {
+    pauseMinutes: 0,
+    workedMinutes: 540,
+    overtimeMinutes: 60
+  });
+  assert.deepEqual(calculateEntry(lunchEntry('2026-06-15', '19:00', '04:00', '23:00', '00:00')), {
+    pauseMinutes: 60,
+    workedMinutes: 480,
+    overtimeMinutes: 0
+  });
+  assert.equal(calculateEntry(lunchEntry('2026-06-15', '19:00', '04:00', '00:00', '01:00')).workedMinutes, 480);
 });
 
 test('une journée continue de 08:00 à 18:00 produit 2 h de dépassement et non 3 h', () => {

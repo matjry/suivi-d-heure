@@ -19,7 +19,8 @@ Cet aperçu utilise des données fictives et présente une version antérieure �
 - Compteurs CA, CAS, RTT et HS : restant, quota ou heures acquises, solde initial et quantité déjà posée.
 - Alternance automatique de deux semaines types et préremplissage du formulaire.
 - Jours fériés français de métropole calculés automatiquement, option désactivable.
-- Saisie de l’heure d’arrivée et de départ, pause du midi ou journée continue.
+- Saisie de l’heure d’arrivée et de départ, pause ou journée continue.
+- Travail de nuit : un départ plus tôt que l’arrivée est considéré le lendemain, par exemple **19:00–04:00 = 9 h**. Les pauses après minuit sont acceptées et les heures restent rattachées à la date de début.
 - Saisie des durées au format **HH:MM**, avec conservation de la compatibilité avec les anciennes valeurs décimales.
 - Modification et suppression des journées enregistrées.
 - Totaux pour la semaine du lundi au dimanche et pour le mois.

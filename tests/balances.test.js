@@ -46,7 +46,7 @@ test('les HS acquises correspondent aux dépassements du contrat de 39 h', () =>
 
 test('les journées invalides ne génèrent pas de HS', () => {
   const settings = { ...scheduleSettings, dailyMinutes: 480, weeklyMinutes: 2340 };
-  const invalid = [{ date: '2026-06-15', start: '18:00', end: '08:00', continuous: true }];
+  const invalid = [{ date: '2026-06-15', start: '18:00', end: '18:00', continuous: true }];
   assert.equal(getAcquiredOvertime(invalid, settings, '2026'), 0);
 });
 

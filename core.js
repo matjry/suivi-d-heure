@@ -195,12 +195,35 @@ export function hoursToMinutes(value) {
   return Number.isSafeInteger(minutes) ? minutes : null;
 }
 
+function getEntryTimeline(entry = {}) {
+  const start = parseTime(entry.start);
+  const rawEnd = parseTime(entry.end);
+  if (start === null || rawEnd === null) {
+    return null;
+  }
+  const rawLunchStart = parseTime(entry.lunchStart);
+  const rawLunchEnd = parseTime(entry.lunchEnd);
+  return {
+    start,
+    end: rawEnd < start ? rawEnd + 1440 : rawEnd,
+    lunchStart: rawLunchStart === null ? null : rawLunchStart < start ? rawLunchStart + 1440 : rawLunchStart,
+    lunchEnd: rawLunchEnd === null ? null : rawLunchEnd < start ? rawLunchEnd + 1440 : rawLunchEnd
+  };
+}
+
+export function isOvernightEntry(entry = {}) {
+  const start = parseTime(entry.start);
+  const end = parseTime(entry.end);
+  return start !== null && end !== null && end < start;
+}
+
 export function validateEntry(entry = {}) {
   const errors = [];
   const start = parseTime(entry.start);
   const end = parseTime(entry.end);
   const lunchStart = parseTime(entry.lunchStart);
   const lunchEnd = parseTime(entry.lunchEnd);
+  const timeline = getEntryTimeline(entry);
 
   if (!isDateKey(entry.date)) {
     errors.push('La date est invalide.');
@@ -211,28 +234,29 @@ export function validateEntry(entry = {}) {
   if (end === null) {
     errors.push("L’heure de départ est invalide.");
   }
-  if (start !== null && end !== null && end <= start) {
-    errors.push('L’heure de départ doit être postérieure à l’heure d’arrivée.');
+  if (start !== null && end !== null && end === start) {
+    errors.push('L’heure de départ doit être différente de l’heure d’arrivée.');
   }
 
   if (!entry.continuous) {
     if (lunchStart === null || lunchEnd === null) {
       errors.push('Renseignez le début et la fin de la pause, ou cochez « Journée continue ».');
-    } else {
-      if (lunchEnd <= lunchStart) {
+    } else if (timeline) {
+      if (timeline.lunchEnd <= timeline.lunchStart) {
         errors.push('La fin de la pause doit être postérieure à son début.');
       }
-      if (start !== null && end !== null && (lunchStart < start || lunchEnd > end)) {
+      if (timeline.lunchStart < timeline.start || timeline.lunchStart > timeline.end ||
+        timeline.lunchEnd < timeline.start || timeline.lunchEnd > timeline.end) {
         errors.push('La pause doit être comprise entre l’arrivée et le départ.');
       }
     }
   }
 
-  if (start !== null && end !== null && end > start) {
-    const pause = !entry.continuous && lunchStart !== null && lunchEnd !== null && lunchEnd > lunchStart
-      ? lunchEnd - lunchStart
+  if (timeline && timeline.end > timeline.start) {
+    const pause = !entry.continuous && timeline.lunchStart !== null && timeline.lunchEnd !== null && timeline.lunchEnd > timeline.lunchStart
+      ? timeline.lunchEnd - timeline.lunchStart
       : 0;
-    if (end - start - pause <= 0) {
+    if (timeline.end - timeline.start - pause <= 0) {
       errors.push('La durée travaillée doit être supérieure à zéro.');
     }
   }
@@ -241,12 +265,14 @@ export function validateEntry(entry = {}) {
 }
 
 export function calculateEntry(entry, dailyContractMinutes = DEFAULT_SETTINGS.dailyMinutes) {
-  const start = parseTime(entry.start) ?? 0;
-  const end = parseTime(entry.end) ?? 0;
-  const lunchStart = parseTime(entry.lunchStart) ?? 0;
-  const lunchEnd = parseTime(entry.lunchEnd) ?? 0;
-  const pauseMinutes = entry.continuous ? 0 : Math.max(0, lunchEnd - lunchStart);
-  const workedMinutes = Math.max(0, end - start - pauseMinutes);
+  const timeline = getEntryTimeline(entry);
+  if (!timeline) {
+    return { pauseMinutes: 0, workedMinutes: 0, overtimeMinutes: 0 };
+  }
+  const pauseMinutes = !entry.continuous && timeline.lunchStart !== null && timeline.lunchEnd !== null
+    ? Math.max(0, timeline.lunchEnd - timeline.lunchStart)
+    : 0;
+  const workedMinutes = Math.max(0, timeline.end - timeline.start - pauseMinutes);
   const overtimeMinutes = Math.max(0, workedMinutes - dailyContractMinutes);
   return { pauseMinutes, workedMinutes, overtimeMinutes };
 }
