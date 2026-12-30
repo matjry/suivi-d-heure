@@ -14,11 +14,12 @@ import {
   getWeeklyHsMinutes,
   hoursToMinutes,
   isDateKey,
+  isOvernightEntry,
   localDateKey,
   shiftTime,
   summarizeEntries,
   validateEntry
-} from './core.js?v=14';
+} from './core.js?v=15';
 
 const STORAGE_KEY = 'suivi-heures:v1';
 const LEAVE_TYPES = ['CA', 'CAS', 'HS', 'RTT'];
@@ -528,13 +529,14 @@ function renderEntry(entry) {
     ? `<span class="entry-overtime">${formatSignedDuration(hsMinutes)} ${fullHsDay ? 'de HS à 150 %' : 'de dépassement'}</span>`
     : '';
   const date = escapeHtml(entry.date);
+  const endLabel = isOvernightEntry(entry) ? `${entry.end} (lendemain)` : entry.end;
   const gesttEligible = isGesttEligible(entry);
   const gestt = gesttEligible && Boolean(entry.gestt);
 
   return `<article class="entry">
     <div>
       <h4 class="entry-date">${escapeHtml(formatDate(entry.date))}</h4>
-      <p class="entry-times">${escapeHtml(entry.start)} → ${escapeHtml(entry.end)}</p>
+      <p class="entry-times">${escapeHtml(entry.start)} → ${escapeHtml(endLabel)}</p>
       <p class="entry-pause">${pause}</p>
     </div>
     <p class="entry-worked">${formatDuration(calculated.workedMinutes)}${overtime}</p>
@@ -1131,7 +1133,7 @@ function initialize() {
 
   if ('serviceWorker' in navigator && window.isSecureContext) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=14').catch(() => {
+      navigator.serviceWorker.register('./sw.js?v=15').catch(() => {
         showToast('Le mode hors ligne n’a pas pu être activé.');
       });
     }, { once: true });

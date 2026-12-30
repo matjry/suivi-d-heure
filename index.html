@@ -9,8 +9,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=14">
-  <script type="module" src="./app.js?v=14"></script>
+  <link rel="stylesheet" href="./styles.css?v=15">
+  <script type="module" src="./app.js?v=15"></script>
 </head>
 <body>
   <header class="app-header">
@@ -80,7 +80,7 @@
         <form id="entryForm" novalidate>
           <div class="form-grid">
             <div class="field full-width">
-              <label for="entryDate">Date</label>
+              <label for="entryDate">Date de début</label>
               <input id="entryDate" name="date" type="date" required>
               <p id="scheduleHint" class="schedule-hint" aria-live="polite"></p>
             </div>
@@ -91,16 +91,17 @@
             <div class="field">
               <label for="endTime">Heure de départ</label>
               <input id="endTime" name="end" type="time" required>
+              <small>Pour une nuit, une heure plus tôt que l’arrivée signifie le lendemain, par exemple 19:00 → 04:00.</small>
             </div>
             <label class="checkbox-row full-width" for="continuousDay">
               <input id="continuousDay" name="continuous" type="checkbox">
               <span>
                 <strong>Journée continue</strong>
-                <small>Je n’ai pas pris de pause du midi.</small>
+                <small>Je n’ai pas pris de pause.</small>
               </span>
             </label>
             <fieldset id="lunchFields" class="full-width lunch-fields">
-              <legend>Pause du midi</legend>
+              <legend>Pause</legend>
               <div class="form-grid">
                 <div class="field">
                   <label for="lunchStart">Début de pause</label>
@@ -315,7 +316,7 @@
   </main>
 
   <footer class="container footer">
-    <p>Vos données restent enregistrées uniquement sur cet appareil. — Version 14</p>
+    <p>Vos données restent enregistrées uniquement sur cet appareil. — Version 15</p>
   </footer>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <noscript>JavaScript doit être activé pour utiliser cette application.</noscript>
