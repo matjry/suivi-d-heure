@@ -9,8 +9,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=15">
-  <script type="module" src="./app.js?v=15"></script>
+  <link rel="stylesheet" href="./styles.css?v=16">
+  <script type="module" src="./app.js?v=16"></script>
 </head>
 <body>
   <header class="app-header">
@@ -57,6 +57,8 @@
           <span><i class="legend-mark leave"></i>Congé</span>
           <span><i class="legend-mark half"></i>Demi-journée</span>
           <span><i class="legend-mark hours"></i>Heures</span>
+          <span><i class="legend-mark rest-legal"></i>RL 200 %</span>
+          <span><i class="legend-mark rest-compensator"></i>RC 150 %</span>
           <span><i class="legend-mark gestt-done"></i>GESTT rempli</span>
           <span><i class="legend-mark gestt-missing"></i>GESTT à faire</span>
         </div>
@@ -98,6 +100,13 @@
               <span>
                 <strong>Journée continue</strong>
                 <small>Je n’ai pas pris de pause.</small>
+              </span>
+            </label>
+            <label class="checkbox-row full-width" for="rappelService">
+              <input id="rappelService" name="rappel" type="checkbox">
+              <span>
+                <strong>Rappel au service</strong>
+                <small>Hors RL, RC et férié, les heures de rappel sont comptées à 100 %, sans majoration de nuit.</small>
               </span>
             </label>
             <fieldset id="lunchFields" class="full-width lunch-fields">
@@ -191,13 +200,13 @@
             <h3 id="summaryWeekTitle">Semaine</h3>
             <p id="summaryWeekTotal" class="summary-value">0 h 00</p>
             <p id="summaryWeekContract" class="summary-detail">Objectif : 39 h 00</p>
-            <p id="summaryWeekOvertime" class="summary-extra">0 h 00 d’heures supplémentaires</p>
+            <p id="summaryWeekOvertime" class="summary-extra">0 h 00 de HS</p>
           </article>
           <article class="card summary-card">
             <h3 id="summaryMonthTitle">Mois</h3>
             <p id="summaryMonthTotal" class="summary-value">0 h 00</p>
             <p class="summary-detail">Total des journées saisies</p>
-            <p id="summaryMonthOvertime" class="summary-extra">0 h 00 de dépassement journalier</p>
+            <p id="summaryMonthOvertime" class="summary-extra">0 h 00 de HS</p>
           </article>
         </div>
       </section>
@@ -291,7 +300,7 @@
                 <small>Solde initial pour <span id="initialHSYear"></span>, ajouté au compteur HS. Exemple : 202:06 pour 202 h 06.</small>
               </div>
             </div>
-            <p class="settings-help">HS = calculées à l’enregistrement + solde initial − HS posées. Repos et fériés : 150 % des heures travaillées.</p>
+            <p class="settings-help">HS = calculées + solde initial − HS posées. Uniquement hors horaires normaux ou au-delà du seuil hebdomadaire configuré. Dépassement : RL/férié 200 % • RC 150 % • jour 100 % • nuit 150 %. Rappel : RL/férié 200 % • RC 150 % • sinon 100 %.</p>
           </div>
           <p id="settingsError" class="form-error" role="alert" hidden></p>
           <button class="button secondary-button" type="submit">Enregistrer les réglages</button>
@@ -316,7 +325,7 @@
   </main>
 
   <footer class="container footer">
-    <p>Vos données restent enregistrées uniquement sur cet appareil. — Version 15</p>
+    <p>Vos données restent enregistrées uniquement sur cet appareil. — Version 16</p>
   </footer>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <noscript>JavaScript doit être activé pour utiliser cette application.</noscript>

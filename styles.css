@@ -771,9 +771,15 @@ button.agenda-day {
   content: "";
 }
 
-.agenda-day.holiday {
+.agenda-day.holiday,
+.agenda-day.rest-legal {
   background: #fff3bf;
   border-color: #e7c84e;
+}
+
+.agenda-day.rest-compensator {
+  background: #eef2ff;
+  border-color: #b7c3e6;
 }
 
 .agenda-day.leave-full {
@@ -858,9 +864,15 @@ button.agenda-day {
   content: "";
 }
 
-.legend-mark.holiday {
+.legend-mark.holiday,
+.legend-mark.rest-legal {
   background: #fff3bf;
   border-color: #e7c84e;
+}
+
+.legend-mark.rest-compensator {
+  background: #eef2ff;
+  border-color: #b7c3e6;
 }
 
 .legend-mark.leave {

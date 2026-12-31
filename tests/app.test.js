@@ -290,7 +290,7 @@ test('les compteurs CA/CAS/RTT déduisent les absences de leurs quotas', (contex
   context.mock.timers.tick(3200);
 });
 
-test('une journée continue de 08:00 à 18:00 affiche et compte immédiatement 2 h de HS', (context) => {
+test('une journée continue du lundi RC de 08:00 à 18:00 compte immédiatement 3 h de HS', (context) => {
   context.mock.timers.enable({ apis: ['setTimeout'] });
   select('2026-06-15');
   elements.get('startTime').value = '08:00';
@@ -300,13 +300,13 @@ test('une journée continue de 08:00 à 18:00 affiche et compte immédiatement 2
   elements.get('entryForm').listeners.submit({ preventDefault: () => {} });
   select('2026-06-15');
 
-  assert.match(elements.get('historyList').innerHTML, /\+2 h 00 de dépassement/);
+  assert.match(elements.get('historyList').innerHTML, /\+3 h 00 de HS/);
   assert.match(elements.get('historyList').innerHTML, /data-gestt-date="2026-06-15"/);
   assert.match(elements.get('agendaGrid').innerHTML, /entry-dot gestt-missing/);
   assert.equal(JSON.parse(stored).entries['2026-06-15'].gestt, false);
-  assert.match(elements.get('balancesGrid').innerHTML, /\+2 h 00/);
-  assert.match(elements.get('balancesGrid').innerHTML, /2 h 00 calculées \+ 0 h 00 initiales/);
-  assert.doesNotMatch(elements.get('historyList').innerHTML, /\+3 h 00/);
+  assert.match(elements.get('balancesGrid').innerHTML, /\+3 h 00/);
+  assert.match(elements.get('balancesGrid').innerHTML, /3 h 00 calculées \+ 0 h 00 initiales/);
+  assert.doesNotMatch(elements.get('historyList').innerHTML, /\+2 h 00/);
 
   elements.get('tabTotals').listeners.click();
   elements.get('historyList').listeners.click({
@@ -364,15 +364,15 @@ test('les durées HH:MM acceptent 202:06 et les valeurs supérieures à 168 h', 
 
   assert.equal(JSON.parse(stored).settings.hsOpeningByYear['2026'], 12126);
   assert.equal(JSON.parse(stored).settings.weeklyMinutes, 12000);
-  assert.match(elements.get('balancesGrid').innerHTML, /\+204 h 06/);
-  assert.match(elements.get('balancesGrid').innerHTML, /2 h 00 calculées \+ 202 h 06 initiales/);
+  assert.match(elements.get('balancesGrid').innerHTML, /\+205 h 06/);
+  assert.match(elements.get('balancesGrid').innerHTML, /3 h 00 calculées \+ 202 h 06 initiales/);
 
   elements.get('initialHS').value = '00:00';
   elements.get('weeklyHours').value = '39:00';
   elements.get('settingsForm').listeners.submit({ preventDefault: () => {} });
   assert.equal(JSON.parse(stored).settings.hsOpeningByYear['2026'], 0);
   assert.equal(JSON.parse(stored).settings.weeklyMinutes, 2340);
-  assert.match(elements.get('balancesGrid').innerHTML, /\+2 h 00/);
+  assert.match(elements.get('balancesGrid').innerHTML, /\+3 h 00/);
   context.mock.timers.tick(3200);
 });
 
@@ -386,10 +386,10 @@ test('un jour de repos travaillé crédite 150 % des heures dans le compteur', (
   elements.get('entryForm').listeners.submit({ preventDefault: () => {} });
   select('2026-06-13');
 
-  assert.match(elements.get('historyList').innerHTML, /\+4 h 30 de HS à 150 %/);
-  assert.match(elements.get('selectedDayStatus').textContent, /HS à 150 %/);
-  assert.match(elements.get('balancesGrid').innerHTML, /\+6 h 30/);
-  assert.match(elements.get('balancesGrid').innerHTML, /6 h 30 calculées \+ 0 h 00 initiales/);
+  assert.match(elements.get('historyList').innerHTML, /\+4 h 30 de HS/);
+  assert.match(elements.get('selectedDayStatus').textContent, /RC.*150 %/);
+  assert.match(elements.get('balancesGrid').innerHTML, /\+7 h 30/);
+  assert.match(elements.get('balancesGrid').innerHTML, /7 h 30 calculées \+ 0 h 00 initiales/);
   context.mock.timers.tick(3200);
 });
 
@@ -405,6 +405,7 @@ test('GESTT reste masqué sur un prérempli inchangé et apparaît après modifi
   let saved = JSON.parse(stored).entries[date];
   assert.equal(saved.gesttEligible, false);
   assert.equal(saved.gestt, false);
+  assert.match(elements.get('balancesGrid').innerHTML, /\+7 h 30/);
   assert.doesNotMatch(elements.get('historyList').innerHTML, new RegExp(`data-gestt-date="${date}"`));
   const plannedDay = elements.get('agendaGrid').innerHTML.split('<button')
     .find((chunk) => chunk.includes(`data-agenda-date="${date}"`));
@@ -418,6 +419,7 @@ test('GESTT reste masqué sur un prérempli inchangé et apparaît après modifi
   saved = JSON.parse(stored).entries[date];
   assert.equal(saved.gesttEligible, true);
   assert.equal(saved.gestt, false);
+  assert.match(elements.get('balancesGrid').innerHTML, /\+8 h 30/);
   assert.match(elements.get('historyList').innerHTML, new RegExp(`data-gestt-date="${date}"`));
   const modifiedDay = elements.get('agendaGrid').innerHTML.split('<button')
     .find((chunk) => chunk.includes(`data-agenda-date="${date}"`));
@@ -425,7 +427,7 @@ test('GESTT reste masqué sur un prérempli inchangé et apparaît après modifi
   context.mock.timers.tick(3200);
 });
 
-test('une nuit de 19:00 à 04:00 est enregistrée et compte immédiatement 1 h de HS', (context) => {
+test('une nuit de 19:00 à 04:00 est enregistrée et compte immédiatement 12 h de HS', (context) => {
   context.mock.timers.enable({ apis: ['setTimeout'] });
   const date = '2027-06-15';
   select(date);
@@ -442,7 +444,27 @@ test('une nuit de 19:00 à 04:00 est enregistrée et compte immédiatement 1 h d
   assert.equal(elements.get('formError').hidden, true);
   assert.match(elements.get('historyList').innerHTML, /19:00 → 04:00 \(lendemain\)/);
   assert.match(elements.get('historyList').innerHTML, /9 h 00/);
-  assert.match(elements.get('balancesGrid').innerHTML, /\+1 h 00/);
-  assert.match(elements.get('balancesGrid').innerHTML, /1 h 00 calculées/);
+  assert.match(elements.get('balancesGrid').innerHTML, /\+12 h 00/);
+  assert.match(elements.get('balancesGrid').innerHTML, /12 h 00 calculées/);
+  context.mock.timers.tick(3200);
+});
+
+test('un rappel de nuit hors repos est enregistré à 100 % sans majoration de nuit', (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const date = '2028-06-15';
+  select(date);
+  elements.get('startTime').value = '19:00';
+  elements.get('endTime').value = '04:00';
+  elements.get('continuousDay').checked = true;
+  elements.get('continuousDay').listeners.change();
+  elements.get('rappelService').checked = true;
+  elements.get('entryForm').listeners.submit({ preventDefault: () => {} });
+  select(date);
+
+  assert.equal(JSON.parse(stored).entries[date].rappel, true);
+  assert.match(elements.get('historyList').innerHTML, /Rappel au service/);
+  assert.match(elements.get('selectedDayStatus').textContent, /Rappel.*100 %/);
+  assert.match(elements.get('balancesGrid').innerHTML, /\+9 h 00/);
+  assert.match(elements.get('balancesGrid').innerHTML, /9 h 00 calculées/);
   context.mock.timers.tick(3200);
 });
