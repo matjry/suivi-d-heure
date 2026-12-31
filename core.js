@@ -317,6 +317,10 @@ export function getCompensationDayType(dateKey, settings = {}) {
     return 'legal';
   }
   if (day === 1 || day === 6) {
+    const hasAlternatingSchedule = settings.scheduleEnabled && isDateKey(settings.referenceWeek);
+    if (hasAlternatingSchedule && getSchedule(dateKey, settings)?.entry) {
+      return 'normal';
+    }
     return 'compensator';
   }
   return 'normal';

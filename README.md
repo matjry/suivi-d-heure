@@ -91,18 +91,18 @@ Les taux suivants s’appliquent uniquement aux minutes ouvrant des HS :
 | Situation | Dépassement classique | Rappel au service |
 | --- | ---: | ---: |
 | Repos légal — dimanche | 200 % | 200 % |
-| Repos compensateur — samedi et lundi | 150 % | 150 % |
+| Repos compensateur — samedi et lundi de repos en petite semaine | 150 % | 150 % |
 | Jour férié | 200 % | 200 % |
 | Jour ordinaire | 100 % | 100 % |
 | Nuit — 22:00 à 05:00 | 150 % | 100 % hors RL, RC et férié |
 
-Le taux RL ou férié est prioritaire. Les majorations RC et nuit ne s’additionnent pas. Pour une nuit qui traverse minuit, chaque portion est tarifée selon sa date réelle. La case **Rappel au service** permet de distinguer le second régime ; sans cette case, le dépassement classique s’applique. L’historique et le CSV répartissent le total hebdomadaire entre les journées, sans double compte.
+Le taux RL ou férié est prioritaire. Le RC dépend de la semaine : en grande semaine, le lundi et le samedi travaillés sont des jours normaux ; en petite semaine, leurs jours de repos sont RC. Le dimanche reste toujours RL. Les majorations RC et nuit ne s’additionnent pas. Pour une nuit qui traverse minuit, chaque portion est tarifée selon sa date réelle. La case **Rappel au service** permet de distinguer le second régime ; sans cette case, le dépassement classique s’applique. L’historique et le CSV répartissent le total hebdomadaire entre les journées, sans double compte.
 
 Exemples :
 
 - Mardi **08:00–18:00 avec la pause normale 12:00–14:00** : 8 h dans les plages normales, **0 HS**.
 - Mardi **08:00–18:00 en continu** : 2 h travaillées pendant la pause normale, soit **2 h de HS à 100 %**.
-- Même journée un **lundi RC** : ces 2 h sont comptées à 150 %, soit **3 h de HS**.
+- Même journée un **lundi RC de petite semaine** : ces 2 h sont comptées à 150 %, soit **3 h de HS**.
 - Mardi **19:00–04:00**, entièrement hors plage : 3 h de jour à 100 % + 6 h de nuit à 150 %, soit **12 h de HS**. En **rappel au service**, le total est **9 h de HS à 100 %**.
 - Dimanche **09:00–12:00** : 3 h à 200 %, soit **6 h de HS**.
 

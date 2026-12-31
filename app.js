@@ -20,7 +20,7 @@ import {
   shiftTime,
   summarizeEntries,
   validateEntry
-} from './core.js?v=16';
+} from './core.js?v=17';
 
 const STORAGE_KEY = 'suivi-heures:v1';
 const LEAVE_TYPES = ['CA', 'CAS', 'HS', 'RTT'];
@@ -1165,7 +1165,7 @@ function initialize() {
 
   if ('serviceWorker' in navigator && window.isSecureContext) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=16').catch(() => {
+      navigator.serviceWorker.register('./sw.js?v=17').catch(() => {
         showToast('Le mode hors ligne n’a pas pu être activé.');
       });
     }, { once: true });

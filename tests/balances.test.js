@@ -49,9 +49,9 @@ test('les semaines A et B appliquent les plages normales et le seuil de 39 h', (
   const weekA = entriesForWeek('2026-06-15');
   const weekB = entriesForWeek('2026-06-08');
 
-  assert.equal(getAcquiredOvertime(weekA, settings, '2026'), 728);
+  assert.equal(getAcquiredOvertime(weekA, settings, '2026'), 505);
   assert.equal(getAcquiredOvertime(weekB, settings, '2026'), 0);
-  assert.equal(getAcquiredOvertime([...weekA, ...weekB], settings, '2026'), 728);
+  assert.equal(getAcquiredOvertime([...weekA, ...weekB], settings, '2026'), 505);
   assert.equal(getAcquiredOvertime(weekA, settings, '2025'), 0);
 });
 
@@ -61,10 +61,12 @@ test('les journées invalides ne génèrent pas de HS', () => {
   assert.equal(getAcquiredOvertime(invalid, settings, '2026'), 0);
 });
 
-test('le lundi RC compte la pause travaillée à 150 %', () => {
+test('le lundi est normal en grande semaine et RC en petite semaine', () => {
   const settings = { ...scheduleSettings, dailyMinutes: 480, weeklyMinutes: 2340 };
-  const entry = continuousEntry('2026-06-15', '08:00', '18:00');
-  assert.equal(getEntryHsMinutes(entry, settings), 180);
+  const normalMonday = continuousEntry('2026-06-15', '08:00', '18:00');
+  const restMonday = continuousEntry('2026-06-08', '09:00', '12:00');
+  assert.equal(getEntryHsMinutes(normalMonday, settings), 120);
+  assert.equal(getEntryHsMinutes(restMonday, settings), 270);
 });
 
 test('le mardi compte la pause travaillée à 100 % et la pause normale à zéro', () => {
@@ -75,10 +77,12 @@ test('le mardi compte la pause travaillée à 100 % et la pause normale à zéro
   assert.equal(getEntryHsMinutes(withNormalPause, settings), 0);
 });
 
-test('le samedi RC compte les heures hors plage à 150 %', () => {
+test('le samedi est normal en grande semaine et RC en petite semaine', () => {
   const settings = { ...scheduleSettings, dailyMinutes: 480, weeklyMinutes: 2340 };
-  const entry = continuousEntry('2026-06-13', '09:00', '12:00');
-  assert.equal(getEntryHsMinutes(entry, settings), 270);
+  const restSaturday = continuousEntry('2026-06-13', '09:00', '12:00');
+  const normalSaturday = continuousEntry('2026-06-20', '09:00', '12:00');
+  assert.equal(getEntryHsMinutes(restSaturday, settings), 270);
+  assert.equal(getEntryHsMinutes(normalSaturday, settings), 50);
 });
 
 test('le dimanche RL compte les heures hors plage à 200 %', () => {
@@ -97,8 +101,8 @@ test('le dimanche RL s’ajoute au dépassement hebdomadaire sans double compte'
   const settings = { ...scheduleSettings, dailyMinutes: 480, weeklyMinutes: 2340 };
   const weekA = entriesForWeek('2026-06-15');
   const sunday = continuousEntry('2026-06-21', '09:00', '12:00');
-  assert.equal(getAcquiredOvertime(weekA, settings, '2026'), 728);
-  assert.equal(getAcquiredOvertime([...weekA, sunday], settings, '2026'), 1088);
+  assert.equal(getAcquiredOvertime(weekA, settings, '2026'), 505);
+  assert.equal(getAcquiredOvertime([...weekA, sunday], settings, '2026'), 865);
 });
 
 test('une journée dans sa plage normale ne génère pas de HS', () => {
@@ -112,7 +116,7 @@ test('les heures hors plages et le dépassement hebdomadaire se combinent sans d
   const entries = Array.from({ length: 5 }, (_, index) => (
     continuousEntry(addDays('2026-06-15', index), '08:00', '18:00')
   ));
-  assert.equal(getAcquiredOvertime(entries, settings, '2026'), 1200);
+  assert.equal(getAcquiredOvertime(entries, settings, '2026'), 1140);
 });
 
 test('le CSV additionne les mêmes HS que le compteur hebdomadaire', () => {
@@ -122,7 +126,7 @@ test('le CSV additionne les mêmes HS que le compteur hebdomadaire', () => {
   ));
   const lines = createCsv(entries, settings).trim().split('\r\n').slice(1);
   const total = lines.reduce((sum, line) => sum + Number(line.split(';').at(-1)), 0);
-  assert.equal(total, 1200);
+  assert.equal(total, 1140);
   assert.equal(total, getAcquiredOvertime(entries, settings, '2026'));
 });
 
