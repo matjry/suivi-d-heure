@@ -151,14 +151,14 @@ test('summarizeEntries calcule la semaine glissante et le mois sans mélanger le
   assert.equal(summary.week.start, '2026-06-15');
   assert.equal(summary.week.end, '2026-06-21');
   assert.equal(summary.week.workedMinutes, 1260);
-  assert.equal(summary.week.overtimeMinutes, 60);
+  assert.equal(summary.week.overtimeMinutes, 1290);
   assert.equal(summary.month.key, '2026-06');
   assert.equal(summary.month.workedMinutes, 1800);
-  assert.equal(summary.month.dailyOvertimeMinutes, 120);
+  assert.equal(summary.month.dailyOvertimeMinutes, 2100);
 });
 
-test('summarizeEntries ne compte pas de dépassement hebdomadaire sous le contrat', () => {
-  const summary = summarizeEntries([continuousEntry('2026-06-15', '08:00', '12:00')], DEFAULT_SETTINGS, '2026-06-15');
+test('summarizeEntries ne compte pas de HS dans les horaires normaux', () => {
+  const summary = summarizeEntries([continuousEntry('2026-06-16', '08:00', '12:00')], DEFAULT_SETTINGS, '2026-06-16');
   assert.equal(summary.week.workedMinutes, 240);
   assert.equal(summary.week.overtimeMinutes, 0);
 });
@@ -172,6 +172,6 @@ test('createCsv produit un export lisible avec les durées en minutes', () => {
 
   assert.equal(lines.length, 3);
   assert.match(lines[0], /Date;Arrivée;Départ/);
-  assert.equal(lines[1], '2026-06-15;08:00;17:00;oui;;;0;540;60');
+  assert.equal(lines[1], '2026-06-15;08:00;17:00;oui;;;0;540;810');
   assert.equal(lines[2], '2026-06-16;08:00;17:00;non;12:00;13:00;60;480;0');
 });

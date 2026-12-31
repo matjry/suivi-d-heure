@@ -24,7 +24,7 @@ Cet aperçu utilise des données fictives et présente une version antérieure �
 - Saisie des durées au format **HH:MM**, avec conservation de la compatibilité avec les anciennes valeurs décimales.
 - Modification et suppression des journées enregistrées.
 - Totaux pour la semaine du lundi au dimanche et pour le mois.
-- HS calculées dès l’enregistrement : dépassement journalier, dépassement hebdomadaire, ou heures majorées à 150 % les jours de repos et fériés.
+- HS calculées uniquement hors horaires normaux ou au-delà de 39 h, avec les taux RL/RC/férié/jour/nuit et la distinction « Rappel au service ».
 - Historique regroupé par semaine et export CSV des journées travaillées.
 - Suivi **GESTT** par journée : case dans l’onglet Totaux uniquement pour une saisie manuelle ou un horaire prérempli modifié. Un prérempli inchangé n’a ni case ni pastille ; sinon, la pastille est vert foncé si GESTT est coché et rouge sinon.
 - Réglages du contrat, de la conversion des congés, des quotas annuels et du solde initial HS de chaque année.
@@ -80,15 +80,33 @@ Les compteurs fonctionnent ainsi :
 
 ## Règles de calcul
 
-- **Temps travaillé** = heure de départ − heure d’arrivée − pause.
-- **Dépassement journalier** = temps travaillé − contrat quotidien, uniquement lorsque le résultat est positif.
-- **Jour de repos ou férié travaillé** = toutes les heures effectuées comptent en HS à **150 %** : 8 h travaillées créditent 12 h de HS. La détection des jours de repos utilise les semaines alternées ; les fériés restent pris en compte même si cette alternance est désactivée.
-- **HS hebdomadaires retenues** = maximum entre les dépassements journaliers plus les heures de repos/fériés à 100 %, et le total travaillé du lundi au dimanche − contrat hebdomadaire. La majoration de **50 %** des heures de repos/fériés s’ajoute ensuite. Le maximum évite de compter deux fois les mêmes heures.
-- Le total mensuel additionne les temps travaillés et affiche séparément la somme des HS journalières.
+- **Temps travaillé** = heure de départ − heure d’arrivée − pause. Un départ plus tôt que l’arrivée est considéré le lendemain.
+- **Horaires normaux avec les semaines A/B activées** = les périodes travaillées prévues, pause exclue. Par exemple, le mardi normal comprend 08:00–12:00 et 14:00–18:00.
+- **Minutes ouvrant des HS** = minutes hors de ces plages normales **ou** minutes au-delà de **39 h travaillées dans la semaine**. Les deux motifs sont combinés sans double compte. Une minute dans sa plage normale et sous le seuil hebdomadaire ne produit aucune HS.
+- **Sans semaines A/B activées**, le contrat journalier sert de repère les jours ordinaires. Les RL, RC et fériés n’ont alors aucune heure normale déduite.
+- **Férié** : aucun horaire normal n’est prérempli ; toutes les heures enregistrées sont donc hors horaire normal.
 
-Les durées contractuelles par défaut sont de **8 h par jour** et **39 h par semaine**. Le contrat quotidien reste indépendant et modifiable. Les contrats ne sont pas déduits automatiquement des semaines types.
+Les taux suivants s’appliquent uniquement aux minutes ouvrant des HS :
 
-Ainsi, une journée continue de **08:00 à 18:00** compte 10 h travaillées et alimente immédiatement le compteur de **2 h de HS**. Une journée 08:00–18:00 avec pause 12:00–14:00 compte 8 h et ne produit aucun dépassement journalier. Le dépassement hebdomadaire reste calculé à partir du contrat de 39 h, sans additionner deux fois les HS journalières. Les anciennes données utilisant l’ancien défaut de 7 h sont migrées une fois vers 8 h ; un choix modifié ensuite dans les réglages est préservé.
+| Situation | Dépassement classique | Rappel au service |
+| --- | ---: | ---: |
+| Repos légal — dimanche | 200 % | 200 % |
+| Repos compensateur — samedi et lundi de repos en petite semaine | 150 % | 150 % |
+| Jour férié | 200 % | 200 % |
+| Jour ordinaire | 100 % | 100 % |
+| Nuit — 22:00 à 05:00 | 150 % | 100 % hors RL, RC et férié |
+
+Le taux RL ou férié est prioritaire. Le RC dépend de la semaine : en grande semaine, le lundi et le samedi travaillés sont des jours normaux ; en petite semaine, leurs jours de repos sont RC. Le dimanche reste toujours RL. Les majorations RC et nuit ne s’additionnent pas. Pour une nuit qui traverse minuit, chaque portion est tarifée selon sa date réelle. La case **Rappel au service** permet de distinguer le second régime ; sans cette case, le dépassement classique s’applique. L’historique et le CSV répartissent le total hebdomadaire entre les journées, sans double compte.
+
+Exemples :
+
+- Mardi **08:00–18:00 avec la pause normale 12:00–14:00** : 8 h dans les plages normales, **0 HS**.
+- Mardi **08:00–18:00 en continu** : 2 h travaillées pendant la pause normale, soit **2 h de HS à 100 %**.
+- Même journée un **lundi RC de petite semaine** : ces 2 h sont comptées à 150 %, soit **3 h de HS**.
+- Mardi **19:00–04:00**, entièrement hors plage : 3 h de jour à 100 % + 6 h de nuit à 150 %, soit **12 h de HS**. En **rappel au service**, le total est **9 h de HS à 100 %**.
+- Dimanche **09:00–12:00** : 3 h à 200 %, soit **6 h de HS**.
+
+Les durées contractuelles par défaut restent de **8 h par jour** et **39 h par semaine**. Le contrat hebdomadaire sert de seuil additionnel ; il ne transforme pas en HS les heures déjà comprises dans les plages A/B tant que ce seuil n’est pas dépassé. Les anciennes données utilisant l’ancien défaut de 7 h sont migrées une fois vers 8 h.
 
 ## Saisie des durées
 
@@ -100,7 +118,7 @@ Les anciennes saisies décimales comme `7,5` ou `202.1` restent acceptées. Les 
 
 1. Ouvrir l’onglet **Réglages** pour vérifier le contrat de **39:00**, la semaine A de référence, la conversion des congés, les quotas et, si nécessaire, le solde initial HS de l’année.
 2. Dans l’onglet **Agenda**, toucher un jour pour afficher son horaire prévu.
-3. Vérifier les heures préremplies dans le formulaire **Enregistrer une journée**, les modifier si nécessaire, puis toucher **Enregistrer**. Utiliser la carte **Saisir un congé** située en dessous pour ajouter une absence.
+3. Vérifier les heures préremplies dans le formulaire **Enregistrer une journée**, les modifier si nécessaire, puis toucher **Enregistrer**. Cocher **Rappel au service** lorsque la journée correspond à ce régime. Utiliser la carte **Saisir un congé** située en dessous pour ajouter une absence.
 4. Consulter l’onglet **Compteurs** pour les soldes et l’onglet **Totaux** pour les synthèses et l’historique. Lorsque vous modifiez un horaire prérempli ou saisissez une journée sans préremplissage, cocher **GESTT** si le logiciel GESTT est rempli ; la pastille de la date devient vert foncé dans l’agenda. Un horaire prérempli enregistré sans modification n’affiche pas GESTT. Utiliser **Exporter CSV** pour obtenir une copie des journées travaillées saisies.
 
 Les données sont enregistrées dans le stockage local du navigateur. Elles ne sont envoyées à aucun serveur. Effacer les données du site dans Chrome les supprime également.
