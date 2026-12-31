@@ -9,8 +9,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=17">
-  <script type="module" src="./app.js?v=17"></script>
+  <link rel="stylesheet" href="./styles.css?v=18">
+  <script type="module" src="./app.js?v=18"></script>
 </head>
 <body>
   <header class="app-header">
@@ -297,10 +297,10 @@
               <div class="field">
                 <label for="initialHS">HS déjà acquises (HH:MM)</label>
                 <input id="initialHS" type="text" inputmode="text" placeholder="202:06" autocomplete="off">
-                <small>Solde initial pour <span id="initialHSYear"></span>, ajouté au compteur HS. Exemple : 202:06 pour 202 h 06.</small>
+                <small>Solde initial manuel pour <span id="initialHSYear"></span>. Le report de l’année précédente est ajouté automatiquement.</small>
               </div>
             </div>
-            <p class="settings-help">HS = calculées + solde initial − HS posées. Uniquement hors horaires normaux ou au-delà du seuil hebdomadaire configuré. Dépassement : RL/férié 200 % • RC 150 % • jour 100 % • nuit 150 %. Rappel : RL/férié 200 % • RC 150 % • sinon 100 %.</p>
+            <p class="settings-help">HS = calculées + report + solde initial manuel − HS posées, uniquement hors horaires normaux ou au-delà du seuil hebdomadaire. Reports automatiques CA/CAS/HS, RTT sans report. Dépassement : RL/férié 200 % • RC 150 % • jour 100 % • nuit 150 %. Rappel : RL/férié 200 % • RC 150 % • sinon 100 %.</p>
           </div>
           <p id="settingsError" class="form-error" role="alert" hidden></p>
           <button class="button secondary-button" type="submit">Enregistrer les réglages</button>
@@ -325,7 +325,7 @@
   </main>
 
   <footer class="container footer">
-    <p>Vos données restent enregistrées uniquement sur cet appareil. — Version 17</p>
+    <p>Vos données restent enregistrées uniquement sur cet appareil. — Version 18</p>
   </footer>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <noscript>JavaScript doit être activé pour utiliser cette application.</noscript>
