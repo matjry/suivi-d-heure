@@ -75,7 +75,8 @@ test('une ancienne demi-journée est migrée en HS avec le bon horaire et le bon
   assert.equal(elements.get('endTime').value, '18:00');
   assert.equal(elements.get('dailyHours').value, '08:00');
   assert.match(elements.get('currentLeave').innerHTML, /HS — demi-journée le matin/);
-  assert.match(elements.get('balancesGrid').innerHTML, /-4 h 00/);
+  assert.match(elements.get('balancesGrid').innerHTML, /-3 h 00/);
+  assert.match(elements.get('balancesGrid').innerHTML, /1 h 00 report/);
   assert.equal(elements.get('quotaCA').value, '25');
   assert.equal(elements.get('quotaCAS').value, '2');
   assert.equal(elements.get('quotaRTT').value, '16');

@@ -20,7 +20,7 @@ import {
   shiftTime,
   summarizeEntries,
   validateEntry
-} from './core.js?v=17';
+} from './core.js?v=18';
 
 const STORAGE_KEY = 'suivi-heures:v1';
 const LEAVE_TYPES = ['CA', 'CAS', 'HS', 'RTT'];
@@ -417,32 +417,88 @@ function renderSummary() {
   elements.summaryMonthOvertime.classList.toggle('has-overtime', month.dailyOvertimeMinutes > 0);
 }
 
+function getFirstBalanceYear(fallbackYear) {
+  const years = [Number(fallbackYear)];
+  for (const date of [...Object.keys(data.entries), ...Object.keys(data.leaves)]) {
+    const year = Number(date.slice(0, 4));
+    if (Number.isInteger(year) && year > 0) {
+      years.push(year);
+    }
+  }
+  for (const year of Object.keys(data.settings.hsOpeningByYear)) {
+    const value = Number(year);
+    if (Number.isInteger(value) && value > 0) {
+      years.push(value);
+    }
+  }
+  return Math.min(...years);
+}
+
+function getYearBalances(year) {
+  const firstYear = getFirstBalanceYear(year);
+  const entries = validEntries();
+  const cache = new Map();
+  const types = [...Object.keys(DEFAULT_QUOTAS), 'HS'];
+  const used = (type, targetYear) => Object.entries(data.leaves)
+    .filter(([date, entry]) => date.slice(0, 4) === String(targetYear) && entry.type === type)
+    .reduce((total, [, entry]) => total + entry.minutes, 0);
+
+  function remaining(type, targetYear) {
+    if (targetYear < firstYear) {
+      return 0;
+    }
+    const key = `${type}:${targetYear}`;
+    if (cache.has(key)) {
+      return cache.get(key);
+    }
+    const carry = type === 'RTT' ? 0 : Math.max(0, remaining(type, targetYear - 1));
+    let value;
+    if (type === 'HS') {
+      value = getAcquiredOvertime(entries, data.settings, targetYear) +
+        (data.settings.hsOpeningByYear[targetYear] || 0) + carry - used(type, targetYear);
+    } else {
+      const quota = Math.round(data.settings.quotas[type] * data.settings.leaveDayMinutes);
+      value = quota + carry - used(type, targetYear);
+    }
+    cache.set(key, value);
+    return value;
+  }
+
+  const carry = Object.fromEntries(types.map((type) => [
+    type,
+    type === 'RTT' ? 0 : Math.max(0, remaining(type, year - 1))
+  ]));
+  const remainingByType = Object.fromEntries(types.map((type) => [type, remaining(type, year)]));
+  return { carry, remaining: remainingByType, used: (type) => used(type, year) };
+}
+
 function renderBalances() {
   const year = balanceYear;
-  const yearLeaves = Object.entries(data.leaves).filter(([date]) => date.startsWith(year));
-  const used = (type) => yearLeaves
-    .filter(([, entry]) => entry.type === type)
-    .reduce((total, [, entry]) => total + entry.minutes, 0);
+  const balances = getYearBalances(year);
+  const used = balances.used;
   const cards = Object.keys(DEFAULT_QUOTAS).map((type) => {
     const quotaMinutes = Math.round(data.settings.quotas[type] * data.settings.leaveDayMinutes);
     const usedMinutes = used(type);
-    const remaining = quotaMinutes - usedMinutes;
+    const carryMinutes = balances.carry[type];
+    const remaining = balances.remaining[type];
+    const carryText = carryMinutes > 0 ? ` + ${formatDays(carryMinutes)} report` : '';
     return {
       type,
       value: formatDays(remaining),
-      detail: `restants • ${formatDays(quotaMinutes)} autorisés • ${formatDays(usedMinutes)} posés`,
+      detail: `restants • ${formatDays(quotaMinutes)} autorisés${carryText} • ${formatDays(usedMinutes)} posés`,
       negative: remaining < 0
     };
   });
   const automaticAcquired = getAcquiredOvertime(validEntries(), data.settings, year);
   const openingAcquired = data.settings.hsOpeningByYear[year] || 0;
-  const acquired = automaticAcquired + openingAcquired;
+  const carryAcquired = balances.carry.HS;
+  const carryText = carryAcquired > 0 ? ` + ${formatDuration(carryAcquired)} report` : '';
   const usedHS = used('HS');
-  const remainingHS = acquired - usedHS;
+  const remainingHS = balances.remaining.HS;
   cards.push({
     type: 'HS',
     value: formatSignedDuration(remainingHS),
-    detail: `restants • ${formatDuration(automaticAcquired)} calculées + ${formatDuration(openingAcquired)} initiales • ${formatDuration(usedHS)} posées`,
+    detail: `restants • ${formatDuration(automaticAcquired)} calculées + ${formatDuration(openingAcquired)} initiales${carryText} • ${formatDuration(usedHS)} posées`,
     negative: remainingHS < 0
   });
 
@@ -452,7 +508,7 @@ function renderBalances() {
     <span class="balance-value">${escapeHtml(card.value)}</span>
     <p class="balance-detail">${escapeHtml(card.detail)}</p>
   </article>`).join('');
-  elements.balanceNote.textContent = `Conversion : 1 journée = ${formatDuration(data.settings.leaveDayMinutes)}. HS = calculées + solde initial − posées. Uniquement hors horaires normaux ou au-delà de ${formatDuration(data.settings.weeklyMinutes)}. RL/férié : 200 % • RC : 150 % • jour : 100 % • nuit : 150 % • rappel hors repos : 100 %.`;
+  elements.balanceNote.textContent = `Conversion : 1 journée = ${formatDuration(data.settings.leaveDayMinutes)}. Reports automatiques CA/CAS/HS de l’année précédente, RTT sans report. HS = calculées + report + solde initial − posées. Uniquement hors horaires normaux ou au-delà de ${formatDuration(data.settings.weeklyMinutes)}. RL/férié : 200 % • RC : 150 % • jour : 100 % • nuit : 150 % • rappel hors repos : 100 %.`;
 }
 
 function renderDayDetails() {
@@ -1165,7 +1221,7 @@ function initialize() {
 
   if ('serviceWorker' in navigator && window.isSecureContext) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=17').catch(() => {
+      navigator.serviceWorker.register('./sw.js?v=18').catch(() => {
         showToast('Le mode hors ligne n’a pas pu être activé.');
       });
     }, { once: true });

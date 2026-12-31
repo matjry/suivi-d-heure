@@ -25,6 +25,7 @@ Cet aperçu utilise des données fictives et présente une version antérieure �
 - Modification et suppression des journées enregistrées.
 - Totaux pour la semaine du lundi au dimanche et pour le mois.
 - HS calculées uniquement hors horaires normaux ou au-delà de 39 h, avec les taux RL/RC/férié/jour/nuit et la distinction « Rappel au service ».
+- Report automatique des reliquats positifs **CA, CAS et HS** d’une année à la suivante ; **RTT sans report**.
 - Historique regroupé par semaine et export CSV des journées travaillées.
 - Suivi **GESTT** par journée : case dans l’onglet Totaux uniquement pour une saisie manuelle ou un horaire prérempli modifié. Un prérempli inchangé n’a ni case ni pastille ; sinon, la pastille est vert foncé si GESTT est coché et rouge sinon.
 - Réglages du contrat, de la conversion des congés, des quotas annuels et du solde initial HS de chaque année.
@@ -71,9 +72,11 @@ Pour une absence HS en heures, l’heure de fin proposée est réduite du nombre
 
 Les compteurs fonctionnent ainsi :
 
-- **CA/CAS/RTT restants** = quota annuel converti en heures − absences de ce type posées pendant l’année affichée.
-- **HS restantes** = HS calculées automatiquement + solde initial HS de l’année affichée − HS posées pendant cette année.
-- Le **solde initial HS** se saisit dans **Réglages des horaires**, champ **HS déjà acquises**, pour l’année affichée dans l’agenda. Il sert à reprendre les HS déjà acquises avant l’utilisation de l’application ; il ne faut pas y ressaisir les journées déjà enregistrées.
+- **CA/CAS restants** = quota annuel converti en heures + report positif de l’année précédente − absences de ce type posées pendant l’année affichée.
+- **RTT restants** = quota annuel converti en heures − absences RTT de l’année affichée, sans report automatique.
+- **HS restantes** = HS calculées automatiquement + report positif de l’année précédente + solde initial manuel de l’année affichée − HS posées pendant cette année.
+- Le **solde initial HS** se saisit dans **Réglages des horaires**, champ **HS déjà acquises**, pour l’année affichée dans l’agenda. Il sert à ajuster manuellement le compteur et reste distinct du report automatique ; il ne faut pas y ressaisir le reliquat déjà reporté.
+- Les reports CA/CAS/HS sont calculés année par année à partir de la première année présente dans l’application. Seul un reliquat **positif** est transmis ; un solde négatif n’est pas reporté. Le report d’une année devient le point de départ de l’année suivante, ce qui permet sa reconduction automatique les années suivantes. Les quotas et la conversion actuellement configurés sont utilisés pour ces calculs.
 - Un solde négatif est signalé en rouge.
 
 **Les horaires prévus dans l’agenda ne sont pas comptés dans les totaux.** Seules les journées réellement enregistrées avec le bouton **Enregistrer** alimentent les totaux, l’historique et les HS acquises.
