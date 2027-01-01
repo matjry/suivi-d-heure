@@ -287,7 +287,7 @@ export function summarizeEntries(entries, settings, referenceDate) {
   const monthEntries = validEntries.filter((entry) => entry.date.startsWith(monthKey));
   const weekWorked = weekEntries.reduce((total, entry) => total + calculateEntry(entry, contracts.dailyMinutes).workedMinutes, 0);
   const monthWorked = monthEntries.reduce((total, entry) => total + calculateEntry(entry, contracts.dailyMinutes).workedMinutes, 0);
-  const monthDailyOvertime = sumWeeklyHsMinutes(monthEntries, contracts);
+  const monthDailyOvertime = getEntriesHsMinutes(monthEntries, contracts);
 
   return {
     week: {
@@ -295,7 +295,7 @@ export function summarizeEntries(entries, settings, referenceDate) {
       end: weekEnd,
       workedMinutes: weekWorked,
       contractMinutes: contracts.weeklyMinutes,
-      overtimeMinutes: getWeeklyHsMinutes(weekEntries, contracts)
+      overtimeMinutes: getEntriesHsMinutes(weekEntries, contracts)
     },
     month: {
       key: monthKey,
@@ -343,103 +343,53 @@ function getWorkIntervals(entry) {
   ].filter(([start, end]) => end > start);
 }
 
-function getScheduledIntervals(date, dayIndex, contracts) {
-  const type = getCompensationDayType(date, contracts);
-  if (type === 'holiday') {
-    return [];
-  }
-  if (!contracts.scheduleEnabled || !isDateKey(contracts.referenceWeek)) {
-    return type === 'legal' || type === 'compensator' ? [] : null;
-  }
-  const schedule = getSchedule(date, contracts);
-  const periods = schedule?.periods || [];
-  const pause = schedule?.pause;
-  const dayStart = dayIndex * 1440;
-  return periods.flatMap(([start, end]) => {
-    const startMinute = parseTime(start);
-    const endMinute = parseTime(end);
-    if (!pause) {
-      return [[dayStart + startMinute, dayStart + endMinute]];
-    }
-    const pauseStart = parseTime(pause[0]);
-    const pauseEnd = parseTime(pause[1]);
-    const intervals = [];
-    if (startMinute < pauseStart) {
-      intervals.push([dayStart + startMinute, dayStart + Math.min(pauseStart, endMinute)]);
-    }
-    if (endMinute > pauseEnd) {
-      intervals.push([dayStart + Math.max(pauseEnd, startMinute), dayStart + endMinute]);
-    }
-    return intervals.filter(([intervalStart, intervalEnd]) => intervalEnd > intervalStart);
-  });
-}
-
-export function getEntryHsMinutes(entry, settings = {}) {
-  return getWeeklyHsMinutes([entry], settings);
-}
-
-export function getWeeklyHsMinutes(entries, settings = {}) {
-  const contracts = { ...DEFAULT_SETTINGS, ...settings };
-  const sorted = entries
-    .filter((entry) => isDateKey(entry.date) && validateEntry(entry).length === 0)
-    .sort((a, b) => a.date.localeCompare(b.date) || (parseTime(a.start) ?? 0) - (parseTime(b.start) ?? 0));
-  let weeklyMinute = 0;
+function getSingleEntryHsMinutes(entry, contracts) {
+  let entryMinute = 0;
   let total = 0;
+  let cachedDay = -1;
+  let cachedType = 'normal';
 
-  for (const entry of sorted) {
-    let entryMinute = 0;
-    let cachedDay = -1;
-    let cachedType = 'normal';
-    let cachedSchedule = null;
-    for (const [start, end] of getWorkIntervals(entry)) {
-      for (let point = start; point < end; point += 1) {
-        const dayIndex = Math.floor(point / 1440);
-        if (dayIndex !== cachedDay) {
-          cachedDay = dayIndex;
-          const date = addDays(entry.date, dayIndex);
-          cachedType = getCompensationDayType(date, contracts);
-          cachedSchedule = getScheduledIntervals(date, dayIndex, contracts);
-        }
-        const minuteOfDay = point - cachedDay * 1440;
-        const night = minuteOfDay >= 1320 || minuteOfDay < 300;
-        const inNormalTime = cachedSchedule === null
-          ? entryMinute < contracts.dailyMinutes
-          : cachedSchedule.some(([start, end]) => point >= start && point < end);
-        if (!inNormalTime || weeklyMinute >= contracts.weeklyMinutes) {
-          let rate = 1;
-          if (cachedType === 'holiday' || cachedType === 'legal') {
-            rate = 2;
-          } else if (cachedType === 'compensator') {
-            rate = 1.5;
-          } else if (!entry.rappel && night) {
-            rate = 1.5;
-          }
-          total += rate;
-        }
-        entryMinute += 1;
-        weeklyMinute += 1;
+  for (const [start, end] of getWorkIntervals(entry)) {
+    for (let point = start; point < end; point += 1) {
+      const dayIndex = Math.floor(point / 1440);
+      if (dayIndex !== cachedDay) {
+        cachedDay = dayIndex;
+        const date = addDays(entry.date, dayIndex);
+        cachedType = getCompensationDayType(date, contracts);
       }
+      const minuteOfDay = point - cachedDay * 1440;
+      const night = minuteOfDay >= 1320 || minuteOfDay < 300;
+      const specialDay = cachedType !== 'normal';
+      if (specialDay || entryMinute >= contracts.dailyMinutes) {
+        let rate = 1;
+        if (cachedType === 'holiday' || cachedType === 'legal') {
+          rate = 2;
+        } else if (cachedType === 'compensator') {
+          rate = 1.5;
+        } else if (!entry.rappel && night) {
+          rate = 1.5;
+        }
+        total += rate;
+      }
+      entryMinute += 1;
     }
   }
   return Math.round(total);
 }
 
-function sumWeeklyHsMinutes(entries, contracts) {
-  const weeks = new Map();
-  for (const entry of entries) {
-    if (!isDateKey(entry.date) || validateEntry(entry).length > 0) {
-      continue;
-    }
-    const weekStart = getWeekStart(entry.date);
-    if (!weeks.has(weekStart)) {
-      weeks.set(weekStart, []);
-    }
-    weeks.get(weekStart).push(entry);
+export function getEntryHsMinutes(entry, settings = {}) {
+  const contracts = { ...DEFAULT_SETTINGS, ...settings };
+  if (!isDateKey(entry.date) || validateEntry(entry).length > 0) {
+    return 0;
   }
-  return [...weeks.values()].reduce(
-    (total, weekEntries) => total + getWeeklyHsMinutes(weekEntries, contracts),
-    0
-  );
+  return getSingleEntryHsMinutes(entry, contracts);
+}
+
+export function getEntriesHsMinutes(entries, settings = {}) {
+  const contracts = { ...DEFAULT_SETTINGS, ...settings };
+  return entries
+    .filter((entry) => isDateKey(entry.date) && validateEntry(entry).length === 0)
+    .reduce((total, entry) => total + getSingleEntryHsMinutes(entry, contracts), 0);
 }
 
 export function getAcquiredOvertime(entries, settings, year) {
@@ -447,7 +397,7 @@ export function getAcquiredOvertime(entries, settings, year) {
   const yearEntries = entries.filter((entry) => (
     isDateKey(entry.date) && getWeekStart(entry.date).startsWith(year)
   ));
-  return sumWeeklyHsMinutes(yearEntries, contracts);
+  return getEntriesHsMinutes(yearEntries, contracts);
 }
 
 function csvCell(value) {
@@ -469,24 +419,9 @@ export function createCsv(entries, settings = DEFAULT_SETTINGS) {
     'HS (minutes)'
   ]];
   const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date));
-  let currentWeek = null;
-  let weekEntries = [];
-  let previousHs = 0;
 
   for (const entry of sorted) {
-    const week = isDateKey(entry.date) ? getWeekStart(entry.date) : null;
-    if (week !== currentWeek) {
-      currentWeek = week;
-      weekEntries = [];
-      previousHs = 0;
-    }
-    let entryHs = 0;
-    if (week) {
-      weekEntries.push(entry);
-      const currentHs = getWeeklyHsMinutes(weekEntries, contracts);
-      entryHs = currentHs - previousHs;
-      previousHs = currentHs;
-    }
+    const entryHs = getEntryHsMinutes(entry, contracts);
     const calculated = calculateEntry(entry, contracts.dailyMinutes);
     rows.push([
       entry.date,

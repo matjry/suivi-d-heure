@@ -157,7 +157,7 @@ test('summarizeEntries calcule la semaine glissante et le mois sans mélanger le
   assert.equal(summary.month.dailyOvertimeMinutes, 2100);
 });
 
-test('summarizeEntries ne compte pas de HS dans les horaires normaux', () => {
+test('summarizeEntries ne compte pas de HS sous 8 h sur un jour normal', () => {
   const summary = summarizeEntries([continuousEntry('2026-06-16', '08:00', '12:00')], DEFAULT_SETTINGS, '2026-06-16');
   assert.equal(summary.week.workedMinutes, 240);
   assert.equal(summary.week.overtimeMinutes, 0);
