@@ -20,7 +20,7 @@ import {
   shiftTime,
   summarizeEntries,
   validateEntry
-} from './core.js?v=19';
+} from './core.js?v=20';
 
 const STORAGE_KEY = 'suivi-heures:v1';
 const LEAVE_TYPES = ['CA', 'CAS', 'HS', 'RTT'];
@@ -367,9 +367,9 @@ function compensationDayText(date, rappel = false) {
     return 'Repos compensateur (RC) : toutes les heures travaillées à 150 %';
   }
   if (rappel) {
-    return `Rappel hors RL, RC et férié : 100 % après ${formatDuration(data.settings.dailyMinutes)} travaillées`;
+    return `Rappel : 100 % après ${formatDuration(data.settings.dailyMinutes)} travaillées, sauf RC 150 % et RL/férié 200 % selon la date de l’heure`;
   }
-  return `Après ${formatDuration(data.settings.dailyMinutes)} travaillées : jour 100 % • nuit (22:00–05:00) 150 %`;
+  return `Après ${formatDuration(data.settings.dailyMinutes)} travaillées : jour 100 % • nuit 150 % • RC 150 % • RL/férié 200 % selon la date de l’heure`;
 }
 
 function scheduleText(schedule) {
@@ -1210,7 +1210,7 @@ function initialize() {
 
   if ('serviceWorker' in navigator && window.isSecureContext) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=19').catch(() => {
+      navigator.serviceWorker.register('./sw.js?v=20').catch(() => {
         showToast('Le mode hors ligne n’a pas pu être activé.');
       });
     }, { once: true });

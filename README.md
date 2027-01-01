@@ -84,9 +84,9 @@ Les compteurs fonctionnent ainsi :
 ## Règles de calcul
 
 - **Temps travaillé** = heure de départ − heure d’arrivée − pause. Un départ plus tôt que l’arrivée est considéré le lendemain.
-- **Jour normal** : seules les minutes travaillées **après 8 h dans la journée saisie** ouvrent des HS, pause déduite. Les horaires A/B ne créent aucune HS à eux seuls : travailler avant, après ou pendant une pause prévue ne suffit pas.
+- **Jour normal** : seules les minutes travaillées **après 8 h dans la journée saisie** ouvrent des HS, pause déduite, y compris pour les minutes après minuit. Les horaires A/B ne créent aucune HS à eux seuls : travailler avant, après ou pendant une pause prévue ne suffit pas.
 - **Aucun seuil hebdomadaire** : les 39 h sont conservées comme référence indicative, mais dépasser 39 h dans la semaine ne crée pas de HS si aucune journée ne dépasse 8 h.
-- **RL, RC et fériés** : toutes les heures travaillées ouvrent des HS, sans déduction de 8 h, avec les taux ci-dessous.
+- **Journée rattachée à un RL, RC ou férié** : toutes les heures travaillées ouvrent des HS, sans déduction de 8 h, avec les taux ci-dessous.
 - **Rappel au service sur un jour normal** : seules les heures après 8 h sont comptées, à 100 %. Sur RL, RC ou férié, toutes les heures restent comptées au taux spécial du jour.
 
 Les taux suivants s’appliquent aux minutes ouvrant des HS :
@@ -99,7 +99,7 @@ Les taux suivants s’appliquent aux minutes ouvrant des HS :
 | Jour ordinaire, seulement après 8 h | 100 % | 100 % |
 | Nuit — 22:00 à 05:00, seulement après 8 h hors RL/RC/férié | 150 % | 100 % |
 
-Le taux RL ou férié est prioritaire. Le RC dépend de la semaine : en grande semaine, le lundi et le samedi travaillés sont des jours normaux ; en petite semaine, leurs jours de repos sont RC. Le dimanche reste toujours RL. Les majorations RC et nuit ne s’additionnent pas. Pour une nuit qui traverse minuit, le seuil de 8 h est calculé sur la journée saisie et chaque portion spéciale est tarifée selon sa date réelle. L’historique et le CSV additionnent les HS de chaque journée, sans répartition ni seuil hebdomadaire.
+Le taux RL ou férié est prioritaire. Le RC dépend de la semaine : en grande semaine, le lundi et le samedi travaillés sont des jours normaux ; en petite semaine, leurs jours de repos sont RC. Le dimanche reste toujours RL. Les majorations RC et nuit ne s’additionnent pas. Pour une nuit qui traverse minuit, le jour de rattachement détermine si la journée est normale ou spéciale, le seuil de 8 h est calculé sur cette journée saisie et le taux de chaque heure supplémentaire suit sa date réelle. La journée reste rattachée à sa date de saisie dans l’historique, le compteur et le CSV. L’historique et le CSV additionnent les HS de chaque journée, sans répartition ni seuil hebdomadaire.
 
 Exemples :
 
@@ -109,6 +109,7 @@ Exemples :
 - **Semaine A de 47 h 25** sans aucune journée de plus de 8 h : **0 HS**, malgré le dépassement des 39 h.
 - **Lundi RC de petite semaine, 09:00–12:00** : 3 h à 150 %, soit **4 h 30 de HS**.
 - Mardi **19:00–04:00 en continu** : 9 h travaillées ; seule la dernière heure, après 8 h, compte à 150 % la nuit, soit **1 h 30 de HS**. En **rappel au service**, cette dernière heure compte à 100 %, soit **1 h de HS**.
+- **31 décembre normal, 19:00–04:00**, avec le 1er janvier férié : 9 h travaillées ; les 8 premières sont normales, même après minuit. Seule l’heure de 03:00 à 04:00 est une HS, majorée à 200 % parce qu’elle est effectuée le 1er, soit **2 h de HS**. La journée reste comptée le **31 décembre**.
 - Dimanche **09:00–12:00** : 3 h à 200 %, soit **6 h de HS**.
 
 La durée journalière par défaut reste de **8 h** et la référence hebdomadaire de **39 h**. Cette dernière n’entre plus dans le calcul des HS. Les anciennes données utilisant l’ancien défaut de 7 h sont migrées une fois vers 8 h.
