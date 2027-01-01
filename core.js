@@ -344,6 +344,7 @@ function getWorkIntervals(entry) {
 }
 
 function getSingleEntryHsMinutes(entry, contracts) {
+  const fullHsWorkday = getCompensationDayType(entry.date, contracts) !== 'normal';
   let entryMinute = 0;
   let total = 0;
   let cachedDay = -1;
@@ -359,8 +360,7 @@ function getSingleEntryHsMinutes(entry, contracts) {
       }
       const minuteOfDay = point - cachedDay * 1440;
       const night = minuteOfDay >= 1320 || minuteOfDay < 300;
-      const specialDay = cachedType !== 'normal';
-      if (specialDay || entryMinute >= contracts.dailyMinutes) {
+      if (fullHsWorkday || entryMinute >= contracts.dailyMinutes) {
         let rate = 1;
         if (cachedType === 'holiday' || cachedType === 'legal') {
           rate = 2;

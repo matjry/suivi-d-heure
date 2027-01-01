@@ -162,3 +162,16 @@ test('une nuit change de taux à minuit entre le samedi RC et le dimanche RL', (
   const entry = continuousEntry('2026-06-13', '19:00', '04:00');
   assert.equal(getEntryHsMinutes(entry, settings), 930);
 });
+
+test('une journée normale du 31 décalée au 1er férié ne compte que l’heure après 8 h à 200 %', () => {
+  const settings = { ...scheduleSettings, dailyMinutes: 480, weeklyMinutes: 2340 };
+  const entry = continuousEntry('2026-12-31', '19:00', '04:00');
+  const eightHours = continuousEntry('2026-12-31', '19:00', '03:00');
+
+  assert.equal(calculateEntry(entry, 480).workedMinutes, 540);
+  assert.equal(getEntryHsMinutes(eightHours, settings), 0);
+  assert.equal(getEntryHsMinutes(entry, settings), 120);
+  assert.equal(getAcquiredOvertime([entry], settings, '2026'), 120);
+  assert.equal(getAcquiredOvertime([entry], settings, '2027'), 0);
+  assert.match(createCsv([entry], settings), /2026-12-31;19:00;04:00;oui;;;0;540;120/);
+});

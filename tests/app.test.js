@@ -307,7 +307,8 @@ test('une journée continue du lundi normal de 08:00 à 18:00 compte immédiatem
   assert.match(elements.get('balancesGrid').innerHTML, /\+2 h 00/);
   assert.match(elements.get('balancesGrid').innerHTML, /2 h 00 calculées \+ 0 h 00 initiales/);
   assert.doesNotMatch(elements.get('historyList').innerHTML, /\+3 h 00/);
-  assert.doesNotMatch(elements.get('selectedDayStatus').textContent, /RC/);
+  assert.doesNotMatch(elements.get('selectedDayStatus').textContent, /Repos compensateur/);
+  assert.match(elements.get('selectedDayStatus').textContent, /Après 8 h 00 travaillées/);
 
   elements.get('tabTotals').listeners.click();
   elements.get('historyList').listeners.click({
