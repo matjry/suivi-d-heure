@@ -9,8 +9,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=18">
-  <script type="module" src="./app.js?v=18"></script>
+  <link rel="stylesheet" href="./styles.css?v=19">
+  <script type="module" src="./app.js?v=19"></script>
 </head>
 <body>
   <header class="app-header">
@@ -242,12 +242,12 @@
             <div class="field">
               <label for="dailyHours">Contrat par jour (HH:MM)</label>
               <input id="dailyHours" type="text" inputmode="text" placeholder="08:00" autocomplete="off" required>
-              <small>Exemple : 07:30 pour 7 h 30.</small>
+              <small>Les HS des jours normaux commencent après cette durée travaillée.</small>
             </div>
             <div class="field">
-              <label for="weeklyHours">Contrat par semaine (HH:MM)</label>
+              <label for="weeklyHours">Référence par semaine (HH:MM)</label>
               <input id="weeklyHours" type="text" inputmode="text" placeholder="39:00" autocomplete="off" required>
-              <small>Exemple : 39:00 pour 39 h.</small>
+              <small>Exemple : 39:00 pour 39 h. Indicatif uniquement, jamais utilisé pour les HS.</small>
             </div>
           </div>
           <div class="settings-schedule">
@@ -255,7 +255,7 @@
               <input id="scheduleEnabled" type="checkbox">
               <span>
                 <strong>Activer les semaines alternées</strong>
-                <small>Préremplir les horaires selon les semaines A et B.</small>
+                <small>Préremplir les horaires et identifier les jours normaux ou RC, sans créer de HS hors plage.</small>
               </span>
             </label>
             <div class="field">
@@ -300,7 +300,7 @@
                 <small>Solde initial manuel pour <span id="initialHSYear"></span>. Le report de l’année précédente est ajouté automatiquement.</small>
               </div>
             </div>
-            <p class="settings-help">HS = calculées + report + solde initial manuel − HS posées, uniquement hors horaires normaux ou au-delà du seuil hebdomadaire. Reports automatiques CA/CAS/HS, RTT sans report. Dépassement : RL/férié 200 % • RC 150 % • jour 100 % • nuit 150 %. Rappel : RL/férié 200 % • RC 150 % • sinon 100 %.</p>
+            <p class="settings-help">HS = calculées + report + solde initial manuel − HS posées. Jour normal : uniquement après 8 h travaillées, sans seuil hebdomadaire ni calcul hors plage. Reports automatiques CA/CAS/HS, RTT sans report. RL/férié : 200 % • RC : 150 % • jour : 100 % • nuit : 150 %. Rappel : RL/férié 200 % • RC 150 % • sinon 100 %.</p>
           </div>
           <p id="settingsError" class="form-error" role="alert" hidden></p>
           <button class="button secondary-button" type="submit">Enregistrer les réglages</button>
@@ -325,7 +325,7 @@
   </main>
 
   <footer class="container footer">
-    <p>Vos données restent enregistrées uniquement sur cet appareil. — Version 18</p>
+    <p>Vos données restent enregistrées uniquement sur cet appareil. — Version 19</p>
   </footer>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <noscript>JavaScript doit être activé pour utiliser cette application.</noscript>

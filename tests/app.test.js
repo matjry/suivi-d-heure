@@ -98,7 +98,7 @@ const setGestt = (date, checked) => {
   elements.get('historyList').listeners.change({ target });
 };
 
-test('l’application démarre avec 39 h et les quotas CA/CAS/RTT', () => {
+test('l’application démarre avec la référence de 39 h et les quotas CA/CAS/RTT', () => {
   assert.match(elements.get('entryDate').value, /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(elements.get('dailyHours').value, '08:00');
   assert.equal(elements.get('weeklyHours').value, '39:00');
@@ -428,7 +428,7 @@ test('GESTT reste masqué sur un prérempli inchangé et apparaît après modifi
   context.mock.timers.tick(3200);
 });
 
-test('une nuit de 19:00 à 04:00 compte 12 h de HS avec le report automatique 2026', (context) => {
+test('une nuit de 9 h ne compte que 1 h 30 après 8 h, avec le report automatique 2026', (context) => {
   context.mock.timers.enable({ apis: ['setTimeout'] });
   const date = '2027-06-15';
   select(date);
@@ -445,12 +445,13 @@ test('une nuit de 19:00 à 04:00 compte 12 h de HS avec le report automatique 20
   assert.equal(elements.get('formError').hidden, true);
   assert.match(elements.get('historyList').innerHTML, /19:00 → 04:00 \(lendemain\)/);
   assert.match(elements.get('historyList').innerHTML, /9 h 00/);
-  assert.match(elements.get('balancesGrid').innerHTML, /\+19 h 30/);
-  assert.match(elements.get('balancesGrid').innerHTML, /12 h 00 calculées \+ 0 h 00 initiales \+ 7 h 30 report/);
+  assert.match(elements.get('historyList').innerHTML, /\+1 h 30 de HS/);
+  assert.match(elements.get('balancesGrid').innerHTML, /\+9 h 00/);
+  assert.match(elements.get('balancesGrid').innerHTML, /1 h 30 calculées \+ 0 h 00 initiales \+ 7 h 30 report/);
   context.mock.timers.tick(3200);
 });
 
-test('un rappel de nuit hors repos est enregistré à 100 % sans majoration de nuit', (context) => {
+test('un rappel normal de 9 h ne compte que 1 h après 8 h à 100 %', (context) => {
   context.mock.timers.enable({ apis: ['setTimeout'] });
   const date = '2028-06-15';
   select(date);
@@ -465,7 +466,8 @@ test('un rappel de nuit hors repos est enregistré à 100 % sans majoration de n
   assert.equal(JSON.parse(stored).entries[date].rappel, true);
   assert.match(elements.get('historyList').innerHTML, /Rappel au service/);
   assert.match(elements.get('selectedDayStatus').textContent, /Rappel.*100 %/);
-  assert.match(elements.get('balancesGrid').innerHTML, /\+28 h 30/);
-  assert.match(elements.get('balancesGrid').innerHTML, /9 h 00 calculées \+ 0 h 00 initiales \+ 19 h 30 report/);
+  assert.match(elements.get('historyList').innerHTML, /\+1 h 00 de HS/);
+  assert.match(elements.get('balancesGrid').innerHTML, /\+10 h 00/);
+  assert.match(elements.get('balancesGrid').innerHTML, /1 h 00 calculées \+ 0 h 00 initiales \+ 9 h 00 report/);
   context.mock.timers.tick(3200);
 });

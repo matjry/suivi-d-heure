@@ -12,7 +12,7 @@ import {
   getMonthGrid,
   getSchedule,
   getWeekStart,
-  getWeeklyHsMinutes,
+  getEntriesHsMinutes,
   hoursToMinutes,
   isDateKey,
   isOvernightEntry,
@@ -20,7 +20,7 @@ import {
   shiftTime,
   summarizeEntries,
   validateEntry
-} from './core.js?v=18';
+} from './core.js?v=19';
 
 const STORAGE_KEY = 'suivi-heures:v1';
 const LEAVE_TYPES = ['CA', 'CAS', 'HS', 'RTT'];
@@ -358,21 +358,18 @@ function getDayInfo(date) {
 function compensationDayText(date, rappel = false) {
   const type = getCompensationDayType(date, data.settings);
   if (type === 'holiday') {
-    return 'Heures hors horaire normal : 200 % (jour férié)';
+    return 'Férié : toutes les heures travaillées à 200 %';
   }
   if (type === 'legal') {
-    return 'Repos légal (RL) : heures hors horaire normal à 200 %';
+    return 'Repos légal (RL) : toutes les heures travaillées à 200 %';
   }
   if (type === 'compensator') {
-    return 'Repos compensateur (RC) : heures hors horaire normal à 150 %';
+    return 'Repos compensateur (RC) : toutes les heures travaillées à 150 %';
   }
   if (rappel) {
-    return 'Rappel hors RL, RC et férié : 100 %';
+    return `Rappel hors RL, RC et férié : 100 % après ${formatDuration(data.settings.dailyMinutes)} travaillées`;
   }
-  if (!data.settings.scheduleEnabled || !isDateKey(data.settings.referenceWeek)) {
-    return 'Au-delà du contrat : jour 100 % • nuit (22:00–05:00) 150 %';
-  }
-  return 'Hors plages A/B : jour 100 % • nuit (22:00–05:00) 150 %';
+  return `Après ${formatDuration(data.settings.dailyMinutes)} travaillées : jour 100 % • nuit (22:00–05:00) 150 %`;
 }
 
 function scheduleText(schedule) {
@@ -508,7 +505,7 @@ function renderBalances() {
     <span class="balance-value">${escapeHtml(card.value)}</span>
     <p class="balance-detail">${escapeHtml(card.detail)}</p>
   </article>`).join('');
-  elements.balanceNote.textContent = `Conversion : 1 journée = ${formatDuration(data.settings.leaveDayMinutes)}. Reports automatiques CA/CAS/HS de l’année précédente, RTT sans report. HS = calculées + report + solde initial − posées. Uniquement hors horaires normaux ou au-delà de ${formatDuration(data.settings.weeklyMinutes)}. RL/férié : 200 % • RC : 150 % • jour : 100 % • nuit : 150 % • rappel hors repos : 100 %.`;
+  elements.balanceNote.textContent = `Conversion : 1 journée = ${formatDuration(data.settings.leaveDayMinutes)}. Reports automatiques CA/CAS/HS de l’année précédente, RTT sans report. HS = calculées + report + solde initial − posées. Jour normal : seulement après ${formatDuration(data.settings.dailyMinutes)} travaillées, sans seuil hebdomadaire ni calcul hors plage. RL/férié : 200 % • RC : 150 % • jour : 100 % • nuit : 150 % • rappel hors repos : 100 %.`;
 }
 
 function renderDayDetails() {
@@ -650,18 +647,10 @@ function renderHistory() {
 
   elements.historyList.innerHTML = [...groups.entries()].map(([weekStart, weekEntries]) => {
     const workedMinutes = weekEntries.reduce((total, entry) => total + calculateEntry(entry, data.settings.dailyMinutes).workedMinutes, 0);
-    const overtimeMinutes = getWeeklyHsMinutes(weekEntries, data.settings);
+    const overtimeMinutes = getEntriesHsMinutes(weekEntries, data.settings);
     const overtimeText = overtimeMinutes > 0
       ? `${formatSignedDuration(overtimeMinutes)} de HS`
       : 'Aucune HS';
-    const chronological = [...weekEntries].sort((a, b) => a.date.localeCompare(b.date));
-    const hsByDate = new Map();
-    let previousHs = 0;
-    chronological.forEach((entry, index) => {
-      const currentHs = getWeeklyHsMinutes(chronological.slice(0, index + 1), data.settings);
-      hsByDate.set(entry.date, currentHs - previousHs);
-      previousHs = currentHs;
-    });
     return `<section class="week-group">
       <div class="week-header">
         <div>
@@ -670,7 +659,7 @@ function renderHistory() {
         </div>
         <span class="week-total">${formatDuration(workedMinutes)}<small>${weekEntries.length} jour${weekEntries.length > 1 ? 's' : ''}</small></span>
       </div>
-      ${weekEntries.map((entry) => renderEntry(entry, hsByDate.get(entry.date))).join('')}
+      ${weekEntries.map((entry) => renderEntry(entry)).join('')}
     </section>`;
   }).join('');
 }
@@ -1221,7 +1210,7 @@ function initialize() {
 
   if ('serviceWorker' in navigator && window.isSecureContext) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=18').catch(() => {
+      navigator.serviceWorker.register('./sw.js?v=19').catch(() => {
         showToast('Le mode hors ligne n’a pas pu être activé.');
       });
     }, { once: true });
