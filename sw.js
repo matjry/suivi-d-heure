@@ -1,10 +1,10 @@
-const CACHE_NAME = 'mes-heures-v20';
+const CACHE_NAME = 'mes-heures-v21';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=20',
-  './core.js?v=20',
-  './app.js?v=20',
+  './styles.css?v=21',
+  './core.js?v=21',
+  './app.js?v=21',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png'

@@ -343,8 +343,24 @@ function getWorkIntervals(entry) {
   ].filter(([start, end]) => end > start);
 }
 
+export function getDailyHsThreshold(dateKey, settings = {}) {
+  const contracts = { ...DEFAULT_SETTINGS, ...settings };
+  if (!isDateKey(dateKey)) {
+    return contracts.dailyMinutes;
+  }
+  const day = new Date(`${dateKey}T00:00:00Z`).getUTCDay();
+  if (day === 6 && getCompensationDayType(dateKey, contracts) === 'normal') {
+    const schedule = getSchedule(dateKey, contracts);
+    if (schedule?.entry) {
+      return schedule.periods.reduce((total, [start, end]) => total + parseTime(end) - parseTime(start), 0);
+    }
+  }
+  return contracts.dailyMinutes;
+}
+
 function getSingleEntryHsMinutes(entry, contracts) {
   const fullHsWorkday = getCompensationDayType(entry.date, contracts) !== 'normal';
+  const dailyThreshold = getDailyHsThreshold(entry.date, contracts);
   let entryMinute = 0;
   let total = 0;
   let cachedDay = -1;
@@ -360,7 +376,7 @@ function getSingleEntryHsMinutes(entry, contracts) {
       }
       const minuteOfDay = point - cachedDay * 1440;
       const night = minuteOfDay >= 1320 || minuteOfDay < 300;
-      if (fullHsWorkday || entryMinute >= contracts.dailyMinutes) {
+      if (fullHsWorkday || entryMinute >= dailyThreshold) {
         let rate = 1;
         if (cachedType === 'holiday' || cachedType === 'legal') {
           rate = 2;
