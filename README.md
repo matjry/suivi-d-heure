@@ -26,7 +26,7 @@ Cet aperçu utilise des données fictives et présente une version antérieure �
 - Totaux pour la semaine du lundi au dimanche et pour le mois.
 - HS des jours normaux calculées uniquement après **8 h travaillées dans la journée**, ou après **7 h 25 le samedi prévu**, sans calcul hors plage ni seuil hebdomadaire ; règles spéciales conservées sur RL, RC et fériés.
 - Report automatique des reliquats positifs **CA, CAS et HS** d’une année à la suivante ; **RTT sans report**.
-- Historique regroupé par semaine et export CSV des journées travaillées.
+- Historique regroupé par semaine avec son **numéro ISO** suivi de sa date de début, et export CSV des journées travaillées.
 - Bilans annuels cliquables dans **Totaux → Historique** : bouton **2026** et années présentes, avec jours travaillés, heures travaillées, HS acquises avec majorations, HS posées et GESTT remplis.
 - Suivi **GESTT** par journée : case dans l’onglet Totaux uniquement pour une saisie manuelle ou un horaire prérempli modifié. Un prérempli inchangé n’a ni case ni pastille ; sinon, la pastille est vert foncé si GESTT est coché et rouge sinon.
 - Réglages du contrat, de la conversion des congés, des quotas annuels et du solde initial HS de chaque année.

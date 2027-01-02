@@ -56,6 +56,19 @@ export function getWeekStart(dateKey) {
   return addDays(dateKey, -daysSinceMonday);
 }
 
+export function getWeekNumber(dateKey) {
+  if (!isDateKey(dateKey)) {
+    throw new RangeError('Date invalide');
+  }
+  const thursday = new Date(`${dateKey}T00:00:00Z`);
+  const day = (thursday.getUTCDay() + 6) % 7;
+  thursday.setUTCDate(thursday.getUTCDate() - day + 3);
+  const firstThursday = new Date(Date.UTC(thursday.getUTCFullYear(), 0, 4));
+  const firstDay = (firstThursday.getUTCDay() + 6) % 7;
+  firstThursday.setUTCDate(firstThursday.getUTCDate() - firstDay + 3);
+  return 1 + Math.round((thursday.getTime() - firstThursday.getTime()) / 604800000);
+}
+
 export function getAlternatingWeek(dateKey, referenceWeek) {
   if (!isDateKey(dateKey) || !isDateKey(referenceWeek)) {
     return null;

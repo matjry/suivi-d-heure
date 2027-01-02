@@ -137,3 +137,8 @@ test('le bouton 2026 ouvre le bilan annuel avec les cinq indicateurs', () => {
   assert.equal(elements.get('annualSummaryPanel').hidden, true);
   assert.equal(elements.get('annualSummaryPanel').innerHTML, '');
 });
+
+test('l’historique affiche le numéro ISO avant la date de la semaine', () => {
+  assert.match(elements.get('historyList').innerHTML, /Semaine 53 — du 28 déc/);
+  assert.doesNotMatch(elements.get('historyList').innerHTML, /Semaine du 28 déc/);
+});
