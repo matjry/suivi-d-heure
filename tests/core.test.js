@@ -8,6 +8,7 @@ import {
   formatDuration,
   formatDurationInput,
   formatSignedDuration,
+  getWeekNumber,
   getWeekStart,
   hoursToMinutes,
   isDateKey,
@@ -55,6 +56,14 @@ test('addDays et getWeekStart utilisent des semaines du lundi au dimanche', () =
   assert.equal(getWeekStart('2026-06-15'), '2026-06-15');
   assert.equal(getWeekStart('2026-06-21'), '2026-06-15');
   assert.equal(getWeekStart('2026-01-01'), '2025-12-29');
+});
+
+test('getWeekNumber utilise la numérotation ISO y compris aux limites des années', () => {
+  assert.equal(getWeekNumber('2026-12-28'), 53);
+  assert.equal(getWeekNumber('2027-01-01'), 53);
+  assert.equal(getWeekNumber('2027-01-04'), 1);
+  assert.equal(getWeekNumber('2025-12-29'), 1);
+  assert.throws(() => getWeekNumber('invalid'), RangeError);
 });
 
 test('formatDuration affiche les durées positives, nulles et signées', () => {

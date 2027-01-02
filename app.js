@@ -12,6 +12,7 @@ import {
   getFrenchHoliday,
   getMonthGrid,
   getSchedule,
+  getWeekNumber,
   getWeekStart,
   getEntriesHsMinutes,
   hoursToMinutes,
@@ -21,7 +22,7 @@ import {
   shiftTime,
   summarizeEntries,
   validateEntry
-} from './core.js?v=22';
+} from './core.js?v=23';
 
 const STORAGE_KEY = 'suivi-heures:v1';
 const LEAVE_TYPES = ['CA', 'CAS', 'HS', 'RTT'];
@@ -731,7 +732,7 @@ function renderHistory() {
     return `<section class="week-group">
       <div class="week-header">
         <div>
-          <h3>Semaine du ${escapeHtml(formatShortDate(weekStart))}</h3>
+          <h3>Semaine ${getWeekNumber(weekStart)} — du ${escapeHtml(formatShortDate(weekStart))}</h3>
           <p>${overtimeText}</p>
         </div>
         <span class="week-total">${formatDuration(workedMinutes)}<small>${weekEntries.length} jour${weekEntries.length > 1 ? 's' : ''}</small></span>
@@ -1288,7 +1289,7 @@ function initialize() {
 
   if ('serviceWorker' in navigator && window.isSecureContext) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=22').catch(() => {
+      navigator.serviceWorker.register('./sw.js?v=23').catch(() => {
         showToast('Le mode hors ligne n’a pas pu être activé.');
       });
     }, { once: true });
