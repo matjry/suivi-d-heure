@@ -9,8 +9,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=21">
-  <script type="module" src="./app.js?v=21"></script>
+  <link rel="stylesheet" href="./styles.css?v=22">
+  <script type="module" src="./app.js?v=22"></script>
 </head>
 <body>
   <header class="app-header">
@@ -220,6 +220,10 @@
           <button id="exportButton" class="button secondary-button compact-button" type="button">Exporter CSV</button>
         </div>
         <p id="historyCount" class="section-description"></p>
+        <div class="annual-summary">
+          <div id="annualSummaryYears" class="annual-summary-years" aria-label="Bilans annuels"></div>
+          <div id="annualSummaryPanel" class="card annual-summary-panel" aria-live="polite" hidden></div>
+        </div>
         <div id="emptyHistory" class="card empty-state">
           <strong>Aucune journée enregistrée</strong>
           <p>Utilisez l’onglet Agenda pour ajouter votre première journée.</p>
@@ -325,7 +329,7 @@
   </main>
 
   <footer class="container footer">
-    <p>Vos données restent enregistrées uniquement sur cet appareil. — Version 21</p>
+    <p>Vos données restent enregistrées uniquement sur cet appareil. — Version 22</p>
   </footer>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <noscript>JavaScript doit être activé pour utiliser cette application.</noscript>

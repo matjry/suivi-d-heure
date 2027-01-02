@@ -21,7 +21,7 @@ import {
   shiftTime,
   summarizeEntries,
   validateEntry
-} from './core.js?v=21';
+} from './core.js?v=22';
 
 const STORAGE_KEY = 'suivi-heures:v1';
 const LEAVE_TYPES = ['CA', 'CAS', 'HS', 'RTT'];
@@ -87,6 +87,8 @@ const elements = {
   summaryMonthOvertime: byId('summaryMonthOvertime'),
   historyList: byId('historyList'),
   historyCount: byId('historyCount'),
+  annualSummaryYears: byId('annualSummaryYears'),
+  annualSummaryPanel: byId('annualSummaryPanel'),
   emptyHistory: byId('emptyHistory'),
   exportButton: byId('exportButton'),
   settingsForm: byId('settingsForm'),
@@ -128,6 +130,8 @@ let editingDate = null;
 let selectedDate = localDateKey();
 let agendaCursor = `${selectedDate.slice(0, 7)}-01`;
 let balanceYear = selectedDate.slice(0, 4);
+let annualSummaryYear = '2026';
+let annualSummaryOpen = false;
 let installPrompt = null;
 let toastTimer = null;
 
@@ -629,7 +633,78 @@ function renderEntry(entry, hsMinutes = getEntryHsMinutes(entry, data.settings))
   </article>`;
 }
 
+function getAnnualSummaryYears() {
+  const years = new Set(['2026', balanceYear, selectedDate.slice(0, 4)]);
+  for (const date of [...Object.keys(data.entries), ...Object.keys(data.leaves)]) {
+    if (isDateKey(date)) {
+      years.add(date.slice(0, 4));
+    }
+  }
+  for (const year of Object.keys(data.settings.hsOpeningByYear)) {
+    if (/^\d{4}$/.test(year)) {
+      years.add(year);
+    }
+  }
+  return [...years].filter((year) => /^\d{4}$/.test(year)).sort((a, b) => b.localeCompare(a));
+}
+
+function getAnnualSummary(year) {
+  const entries = validEntries().filter((entry) => entry.date.startsWith(year));
+  const workedMinutes = entries.reduce((total, entry) => (
+    total + calculateEntry(entry, data.settings.dailyMinutes).workedMinutes
+  ), 0);
+  const acquiredHsMinutes = entries.reduce((total, entry) => (
+    total + getEntryHsMinutes(entry, data.settings)
+  ), 0);
+  const usedHsMinutes = Object.entries(data.leaves)
+    .filter(([date, entry]) => date.startsWith(year) && entry.type === 'HS')
+    .reduce((total, [, entry]) => total + (Number(entry.minutes) || 0), 0);
+  const gesttCount = entries.filter((entry) => entry.gestt && isGesttEligible(entry)).length;
+  return { days: entries.length, workedMinutes, acquiredHsMinutes, usedHsMinutes, gesttCount };
+}
+
+function renderAnnualSummary() {
+  const years = getAnnualSummaryYears();
+  if (!years.includes(annualSummaryYear)) {
+    annualSummaryYear = years[0];
+    annualSummaryOpen = false;
+  }
+  elements.annualSummaryYears.innerHTML = years.map((year) => {
+    const open = annualSummaryOpen && year === annualSummaryYear;
+    return `<button type="button" class="button secondary-button compact-button annual-year-button${open ? ' active' : ''}" data-annual-year="${year}" aria-controls="annualSummaryPanel" aria-expanded="${open}">${year}</button>`;
+  }).join('');
+
+  const open = annualSummaryOpen && years.includes(annualSummaryYear);
+  elements.annualSummaryPanel.hidden = !open;
+  if (!open) {
+    elements.annualSummaryPanel.innerHTML = '';
+    return;
+  }
+  const summary = getAnnualSummary(annualSummaryYear);
+  elements.annualSummaryPanel.innerHTML = `<h3>Bilan ${annualSummaryYear}</h3>
+    <dl class="annual-summary-grid">
+      <div><dt>Jours travaillés</dt><dd>${summary.days}</dd></div>
+      <div><dt>Heures travaillées</dt><dd>${formatDuration(summary.workedMinutes)}</dd></div>
+      <div><dt>HS acquises</dt><dd>${formatDuration(summary.acquiredHsMinutes)}</dd></div>
+      <div><dt>HS posées</dt><dd>${formatDuration(summary.usedHsMinutes)}</dd></div>
+      <div><dt>GESTT remplis</dt><dd>${summary.gesttCount}</dd></div>
+    </dl>
+    <p class="annual-summary-note">HS acquises avec majorations. GESTT correspond aux cases cochées.</p>`;
+}
+
+function handleAnnualSummaryClick(event) {
+  const button = event.target.closest('button[data-annual-year]');
+  if (!button || !/^\d{4}$/.test(button.dataset.annualYear)) {
+    return;
+  }
+  const year = button.dataset.annualYear;
+  annualSummaryOpen = annualSummaryYear === year ? !annualSummaryOpen : true;
+  annualSummaryYear = year;
+  renderAnnualSummary();
+}
+
 function renderHistory() {
+  renderAnnualSummary();
   const entries = validEntries().sort((a, b) => b.date.localeCompare(a.date));
   const count = entries.length;
   elements.historyCount.textContent = count === 0
@@ -1188,6 +1263,7 @@ function initialize() {
   elements.cancelEdit.addEventListener('click', resetEntryForm);
   elements.historyList.addEventListener('click', handleHistoryClick);
   elements.historyList.addEventListener('change', handleHistoryChange);
+  elements.annualSummaryYears.addEventListener('click', handleAnnualSummaryClick);
   elements.agendaGrid.addEventListener('click', handleAgendaClick);
   elements.currentLeave.addEventListener('click', handleLeaveClick);
   elements.leaveForm.addEventListener('submit', handleLeaveSubmit);
@@ -1212,7 +1288,7 @@ function initialize() {
 
   if ('serviceWorker' in navigator && window.isSecureContext) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=21').catch(() => {
+      navigator.serviceWorker.register('./sw.js?v=22').catch(() => {
         showToast('Le mode hors ligne n’a pas pu être activé.');
       });
     }, { once: true });

@@ -27,6 +27,7 @@ Cet aperçu utilise des données fictives et présente une version antérieure �
 - HS des jours normaux calculées uniquement après **8 h travaillées dans la journée**, ou après **7 h 25 le samedi prévu**, sans calcul hors plage ni seuil hebdomadaire ; règles spéciales conservées sur RL, RC et fériés.
 - Report automatique des reliquats positifs **CA, CAS et HS** d’une année à la suivante ; **RTT sans report**.
 - Historique regroupé par semaine et export CSV des journées travaillées.
+- Bilans annuels cliquables dans **Totaux → Historique** : bouton **2026** et années présentes, avec jours travaillés, heures travaillées, HS acquises avec majorations, HS posées et GESTT remplis.
 - Suivi **GESTT** par journée : case dans l’onglet Totaux uniquement pour une saisie manuelle ou un horaire prérempli modifié. Un prérempli inchangé n’a ni case ni pastille ; sinon, la pastille est vert foncé si GESTT est coché et rouge sinon.
 - Réglages du contrat, de la conversion des congés, des quotas annuels et du solde initial HS de chaque année.
 - Installation sur l’écran d’accueil et fonctionnement hors ligne.
@@ -126,7 +127,7 @@ Les anciennes saisies décimales comme `7,5` ou `202.1` restent acceptées. Les 
 1. Ouvrir l’onglet **Réglages** pour vérifier le contrat journalier de **08:00**, la référence hebdomadaire indicative, la semaine A de référence, la conversion des congés, les quotas et, si nécessaire, le solde initial HS de l’année.
 2. Dans l’onglet **Agenda**, toucher un jour pour afficher son horaire prévu.
 3. Vérifier les heures préremplies dans le formulaire **Enregistrer une journée**, les modifier si nécessaire, puis toucher **Enregistrer**. Cocher **Rappel au service** lorsque la journée correspond à ce régime. Utiliser la carte **Saisir un congé** située en dessous pour ajouter une absence.
-4. Consulter l’onglet **Compteurs** pour les soldes et l’onglet **Totaux** pour les synthèses et l’historique. Lorsque vous modifiez un horaire prérempli ou saisissez une journée sans préremplissage, cocher **GESTT** si le logiciel GESTT est rempli ; la pastille de la date devient vert foncé dans l’agenda. Un horaire prérempli enregistré sans modification n’affiche pas GESTT. Utiliser **Exporter CSV** pour obtenir une copie des journées travaillées saisies.
+4. Consulter l’onglet **Compteurs** pour les soldes et l’onglet **Totaux** pour les synthèses et l’historique. Toucher le bouton **2026** ou une autre année dans l’historique pour ouvrir son bilan annuel. Lorsque vous modifiez un horaire prérempli ou saisissez une journée sans préremplissage, cocher **GESTT** si le logiciel GESTT est rempli ; la pastille de la date devient vert foncé dans l’agenda. Un horaire prérempli enregistré sans modification n’affiche pas GESTT. Utiliser **Exporter CSV** pour obtenir une copie des journées travaillées saisies.
 
 Les données sont enregistrées dans le stockage local du navigateur. Elles ne sont envoyées à aucun serveur. Effacer les données du site dans Chrome les supprime également.
 

@@ -397,6 +397,63 @@ summary:focus-visible {
   align-items: flex-end;
 }
 
+.annual-summary {
+  margin: 0 0 15px;
+}
+
+.annual-summary-years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.annual-year-button.active {
+  color: #fff;
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.annual-summary-panel {
+  padding: 17px;
+}
+
+.annual-summary-panel h3 {
+  margin: 0 0 14px;
+}
+
+.annual-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.annual-summary-grid div {
+  min-width: 0;
+  padding: 12px;
+  background: #f3f6fb;
+  border-radius: 12px;
+}
+
+.annual-summary-grid dt {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.annual-summary-grid dd {
+  margin: 5px 0 0;
+  color: var(--primary-dark);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.annual-summary-note {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
 .history-list {
   display: grid;
   gap: 15px;
