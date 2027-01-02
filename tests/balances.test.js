@@ -6,6 +6,7 @@ import {
   calculateEntry,
   createCsv,
   getAcquiredOvertime,
+  getDailyHsThreshold,
   getEntryHsMinutes,
   getSchedule,
   shiftTime
@@ -45,7 +46,7 @@ test('shiftTime ajuste les horaires sans sortir de la journée', () => {
   assert.equal(shiftTime('invalid', 30), null);
 });
 
-test('les semaines A et B ne créent pas de HS sous 8 h/jour, même au-delà de 39 h', () => {
+test('les semaines A et B ne créent pas de HS sans dépassement de la base quotidienne, même au-delà de 39 h', () => {
   const settings = { ...scheduleSettings, dailyMinutes: 480, weeklyMinutes: 2340 };
   const weekA = entriesForWeek('2026-06-15');
   const weekB = entriesForWeek('2026-06-08');
@@ -88,6 +89,28 @@ test('le samedi normal ne compte pas ses heures hors plage et le samedi RC reste
   const normalSaturday = continuousEntry('2026-06-20', '09:00', '12:00');
   assert.equal(getEntryHsMinutes(restSaturday, settings), 270);
   assert.equal(getEntryHsMinutes(normalSaturday, settings), 0);
+});
+
+test('le samedi prévu utilise 7 h 25 comme base et compte les minutes au-delà', () => {
+  const settings = { ...scheduleSettings, dailyMinutes: 480, weeklyMinutes: 2340 };
+  const exactSaturday = {
+    date: '2026-06-20', start: '09:50', end: '18:00', continuous: false,
+    lunchStart: '13:00', lunchEnd: '13:45'
+  };
+  const extendedSaturday = { ...exactSaturday, end: '18:30' };
+  const monday = continuousEntry('2026-06-15', '08:00', '15:55');
+  const saturday = continuousEntry('2026-06-20', '08:00', '15:55');
+
+  assert.equal(getDailyHsThreshold('2026-06-20', settings), 445);
+  assert.equal(getDailyHsThreshold('2026-06-15', settings), 480);
+  assert.equal(calculateEntry(exactSaturday, 480).workedMinutes, 445);
+  assert.equal(getEntryHsMinutes(exactSaturday, settings), 0);
+  assert.equal(calculateEntry(extendedSaturday, 480).workedMinutes, 475);
+  assert.equal(getEntryHsMinutes(extendedSaturday, settings), 30);
+  assert.equal(getAcquiredOvertime([extendedSaturday], settings, '2026'), 30);
+  assert.equal(getEntryHsMinutes(monday, settings), 0);
+  assert.equal(getEntryHsMinutes(saturday, settings), 30);
+  assert.match(createCsv([extendedSaturday], settings), /2026-06-20;09:50;18:30;non;13:00;13:45;45;475;30/);
 });
 
 test('le dimanche RL compte toutes les heures à 200 %', () => {

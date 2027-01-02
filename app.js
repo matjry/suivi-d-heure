@@ -7,6 +7,7 @@ import {
   formatSignedDuration,
   getAcquiredOvertime,
   getCompensationDayType,
+  getDailyHsThreshold,
   getEntryHsMinutes,
   getFrenchHoliday,
   getMonthGrid,
@@ -20,7 +21,7 @@ import {
   shiftTime,
   summarizeEntries,
   validateEntry
-} from './core.js?v=20';
+} from './core.js?v=21';
 
 const STORAGE_KEY = 'suivi-heures:v1';
 const LEAVE_TYPES = ['CA', 'CAS', 'HS', 'RTT'];
@@ -366,10 +367,11 @@ function compensationDayText(date, rappel = false) {
   if (type === 'compensator') {
     return 'Repos compensateur (RC) : toutes les heures travaillées à 150 %';
   }
+  const dailyThreshold = getDailyHsThreshold(date, data.settings);
   if (rappel) {
-    return `Rappel : 100 % après ${formatDuration(data.settings.dailyMinutes)} travaillées, sauf RC 150 % et RL/férié 200 % selon la date de l’heure`;
+    return `Rappel : 100 % après ${formatDuration(dailyThreshold)} travaillées, sauf RC 150 % et RL/férié 200 % selon la date de l’heure`;
   }
-  return `Après ${formatDuration(data.settings.dailyMinutes)} travaillées : jour 100 % • nuit 150 % • RC 150 % • RL/férié 200 % selon la date de l’heure`;
+  return `Après ${formatDuration(dailyThreshold)} travaillées : jour 100 % • nuit 150 % • RC 150 % • RL/férié 200 % selon la date de l’heure`;
 }
 
 function scheduleText(schedule) {
@@ -505,7 +507,7 @@ function renderBalances() {
     <span class="balance-value">${escapeHtml(card.value)}</span>
     <p class="balance-detail">${escapeHtml(card.detail)}</p>
   </article>`).join('');
-  elements.balanceNote.textContent = `Conversion : 1 journée = ${formatDuration(data.settings.leaveDayMinutes)}. Reports automatiques CA/CAS/HS de l’année précédente, RTT sans report. HS = calculées + report + solde initial − posées. Jour normal : seulement après ${formatDuration(data.settings.dailyMinutes)} travaillées, sans seuil hebdomadaire ni calcul hors plage. RL/férié : 200 % • RC : 150 % • jour : 100 % • nuit : 150 % • rappel hors repos : 100 %.`;
+  elements.balanceNote.textContent = `Conversion : 1 journée = ${formatDuration(data.settings.leaveDayMinutes)}. Reports automatiques CA/CAS/HS de l’année précédente, RTT sans report. HS = calculées + report + solde initial − posées. Jour normal : après ${formatDuration(data.settings.dailyMinutes)} travaillées, ou après 7 h 25 le samedi prévu, sans seuil hebdomadaire ni calcul hors plage. RL/férié : 200 % • RC : 150 % • jour : 100 % • nuit : 150 % • rappel hors repos : 100 %.`;
 }
 
 function renderDayDetails() {
@@ -1210,7 +1212,7 @@ function initialize() {
 
   if ('serviceWorker' in navigator && window.isSecureContext) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=20').catch(() => {
+      navigator.serviceWorker.register('./sw.js?v=21').catch(() => {
         showToast('Le mode hors ligne n’a pas pu être activé.');
       });
     }, { once: true });

@@ -24,7 +24,7 @@ Cet aperçu utilise des données fictives et présente une version antérieure �
 - Saisie des durées au format **HH:MM**, avec conservation de la compatibilité avec les anciennes valeurs décimales.
 - Modification et suppression des journées enregistrées.
 - Totaux pour la semaine du lundi au dimanche et pour le mois.
-- HS des jours normaux calculées uniquement après **8 h travaillées dans la journée**, sans calcul hors plage ni seuil hebdomadaire ; règles spéciales conservées sur RL, RC et fériés.
+- HS des jours normaux calculées uniquement après **8 h travaillées dans la journée**, ou après **7 h 25 le samedi prévu**, sans calcul hors plage ni seuil hebdomadaire ; règles spéciales conservées sur RL, RC et fériés.
 - Report automatique des reliquats positifs **CA, CAS et HS** d’une année à la suivante ; **RTT sans report**.
 - Historique regroupé par semaine et export CSV des journées travaillées.
 - Suivi **GESTT** par journée : case dans l’onglet Totaux uniquement pour une saisie manuelle ou un horaire prérempli modifié. Un prérempli inchangé n’a ni case ni pastille ; sinon, la pastille est vert foncé si GESTT est coché et rouge sinon.
@@ -84,7 +84,7 @@ Les compteurs fonctionnent ainsi :
 ## Règles de calcul
 
 - **Temps travaillé** = heure de départ − heure d’arrivée − pause. Un départ plus tôt que l’arrivée est considéré le lendemain.
-- **Jour normal** : seules les minutes travaillées **après 8 h dans la journée saisie** ouvrent des HS, pause déduite, y compris pour les minutes après minuit. Les horaires A/B ne créent aucune HS à eux seuls : travailler avant, après ou pendant une pause prévue ne suffit pas.
+- **Jour normal** : seules les minutes travaillées **après 8 h dans la journée saisie** ouvrent des HS, pause déduite, y compris pour les minutes après minuit. Le **samedi normal prévu** utilise sa base de **7 h 25 (445 minutes)** au lieu de 8 h. Les horaires A/B ne créent aucune HS à eux seuls : travailler avant, après ou pendant une pause prévue ne suffit pas.
 - **Aucun seuil hebdomadaire** : les 39 h sont conservées comme référence indicative, mais dépasser 39 h dans la semaine ne crée pas de HS si aucune journée ne dépasse 8 h.
 - **Journée rattachée à un RL, RC ou férié** : toutes les heures travaillées ouvrent des HS, sans déduction de 8 h, avec les taux ci-dessous.
 - **Rappel au service sur un jour normal** : seules les heures après 8 h sont comptées, à 100 %. Sur RL, RC ou férié, toutes les heures restent comptées au taux spécial du jour.
@@ -106,13 +106,14 @@ Exemples :
 - Mardi **08:00–18:00 avec la pause 12:00–14:00** : 8 h travaillées, **0 HS**.
 - Mardi **08:00–18:00 en continu** : 10 h travaillées, donc les 2 h après 8 h comptent à 100 %, soit **2 h de HS**.
 - Mardi **06:00–08:00**, même hors de la plage prévue : 2 h travaillées, **0 HS**.
-- **Semaine A de 47 h 25** sans aucune journée de plus de 8 h : **0 HS**, malgré le dépassement des 39 h.
+- **Samedi prévu, 09:50–18:00 avec la pause 13:00–13:45** : 7 h 25 travaillées, **0 HS**. En terminant à **18:30** avec la même pause : 7 h 55 travaillées, donc **30 minutes de HS à 100 %**.
+- **Semaine A de 47 h 25** sans aucune journée au-delà de sa base quotidienne : **0 HS**, malgré le dépassement des 39 h.
 - **Lundi RC de petite semaine, 09:00–12:00** : 3 h à 150 %, soit **4 h 30 de HS**.
 - Mardi **19:00–04:00 en continu** : 9 h travaillées ; seule la dernière heure, après 8 h, compte à 150 % la nuit, soit **1 h 30 de HS**. En **rappel au service**, cette dernière heure compte à 100 %, soit **1 h de HS**.
 - **31 décembre normal, 19:00–04:00**, avec le 1er janvier férié : 9 h travaillées ; les 8 premières sont normales, même après minuit. Seule l’heure de 03:00 à 04:00 est une HS, majorée à 200 % parce qu’elle est effectuée le 1er, soit **2 h de HS**. La journée reste comptée le **31 décembre**.
 - Dimanche **09:00–12:00** : 3 h à 200 %, soit **6 h de HS**.
 
-La durée journalière par défaut reste de **8 h** et la référence hebdomadaire de **39 h**. Cette dernière n’entre plus dans le calcul des HS. Les anciennes données utilisant l’ancien défaut de 7 h sont migrées une fois vers 8 h.
+La durée journalière par défaut reste de **8 h**, avec une base de **7 h 25 pour le samedi normal prévu**, et la référence hebdomadaire de **39 h**. Cette dernière n’entre plus dans le calcul des HS. Les anciennes données utilisant l’ancien défaut de 7 h sont migrées une fois vers 8 h.
 
 ## Saisie des durées
 
